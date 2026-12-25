@@ -63,7 +63,8 @@ if (existsSync(repoAssets)) {
       if (e.isDirectory()) {
         await walk(full, prefix + e.name + '/');
       } else if (e.name !== '.gitkeep') {
-        const target = path.join(dist, 'assets', prefix + e.name);
+        // 平铺到 dist/assets/：代码里统一写 assets/xxx，不带子目录
+        const target = path.join(dist, 'assets', e.name);
         // 作品自带的同名素材优先，公共素材只在缺失时补位
         try {
           await access(target);

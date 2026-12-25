@@ -1,4 +1,4 @@
-﻿/// <reference path="../.dy/dy.d.ts" />
+/// <reference path="../.dy/dy.d.ts" />
 // 拯救蛋仔：按互动内容容器规范（container.md）做的双场景 Canvas 2D 参考模板：
 //   - Feed 页（scenes/feed.js）和详情页（scenes/detail.js）是同一个互动内容实例，共用画布和计分
 //   - Feed 首屏上报后预加载详情分包，切到详情才读取关卡并挂载
@@ -131,12 +131,17 @@ const app = {
   },
   // 非交互 UI（标题/气泡/提示条）按自身 Y 区间取最宽水平居中带，复用已解析的 regions
   centeredBand(yTop, yBottom) {
-    return centeredBand(yTop, yBottom, regions || computeRegions(wanted));
+    return centeredBand(yTop, yBottom, regions || computeRegions(wanted), snapshot, wanted);
   },
   // 可点击/滑动按钮按 Y 区间独立避让 safeArea 与 avoidAreas，复用已解析的 regions；
   // 收窄下限默认取 88 触控下限（兼容旧参数 minWidth），窄屏优先原位收窄而非跳位；用户明确指定尺寸时传 lockSize: true
   placeCenteredHitbox(spec) {
-    return placeCenteredHitbox({ minHeight: MIN_HIT, ...spec, hardMinWidth: spec.hardMinWidth ?? spec.minWidth ?? MIN_HIT }, regions || computeRegions(wanted));
+    return placeCenteredHitbox(
+      { minHeight: MIN_HIT, ...spec, hardMinWidth: spec.hardMinWidth ?? spec.minWidth ?? MIN_HIT },
+      regions || computeRegions(wanted),
+      snapshot,
+      wanted,
+    );
   },
   // 无变形文字绘制（支持折行与等比缩字，避免 fillText maxWidth 压扁字形）
   drawFittedText,
@@ -248,7 +253,9 @@ function switchScene(name) {
   }
   switching = loadDetailModule()
     .then(async function (mod) {
-      if (mod.prepareScene) await mod.prepareScene();
+      // 详情分包可选的预热钩子；当前 detail.ts 没有导出，保留兼容旧分包
+      const prepare = (mod as { prepareScene?: () => Promise<void> | void }).prepareScene;
+      if (prepare) await prepare();
       return mod.createScene;
     })
     .then(function (createScene) {

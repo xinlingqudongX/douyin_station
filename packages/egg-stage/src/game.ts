@@ -1,4 +1,4 @@
-﻿// 《蛋仔主唱》共享规则、数值和画法。
+// 《蛋仔主唱》共享规则、数值和画法。
 // 玩法是「按节拍频率点击」：屏幕中央的节拍环按 BPM 从外向内收缩，
 // 玩家在环与判定圈重合的瞬间点一下。没有移动靶子，考的是卡点。
 // 蛋仔在舞台中央主唱，机械猫在侧面打拍子，失误时举牌吐槽。
@@ -49,7 +49,9 @@ function ready(img) {
 /** 预加载全部精灵，首屏之前就绪 */
 export function preloadSprites() {
   MOUTH_FRAMES.forEach((f) => image('assets/egg-sing-' + f + '.png'));
-  image('assets/mech-cat.png');
+  image('assets/cat-idle.png');
+  image('assets/cat-beat.png');
+  image('assets/cat-sign.png');
 }
 
 function drawSprite(ctx, src, x, y, w, h, alpha = 1) {
@@ -79,8 +81,11 @@ export const game = {
   // 计时与节拍
   left: ROUND,
   progress: 0,
-  time: 0, // 本局累计时间（秒），节拍相位由它推导
-  beatIndex: 0, // 已经过的节拍数
+  time: 0, // 本局累计时间（秒）
+  beatIndex: 0, // 歌词推进用：已经过的整拍数
+  beatPos: 0, // 节拍时钟（单位：拍，可小数）；相位和判定都由它推导
+  judgedBeat: -1, // 最近一次命中或错拍结算的拍号
+  checkedBeat: -1, // 最近一次完成漏拍结算的拍号
   // 演出
   shake: 0,
   flash: 0,
@@ -126,27 +131,21 @@ export function judgeCenter() {
 /** 当前 BPM 与节拍周期（秒） */
 export function currentBeat() {
   const d = difficultyAt(game.progress);
-  return { bpm: d.bpm, period: 60 / d.bpm, taps: d.taps, offbeat: d.offbeat };
+  return { bpm: d.bpm, period: 60 / d.bpm };
 }
 
 /**
  * 节拍相位 0→1：0 是上一拍刚落，1 是下一拍要到。
- * 脉冲圈半径由它插值：spawnRadius（相位 0）→ judgeRadius（相位 1）。
+ * 相位直接来自 beatPos 累加器（每帧 +dt/period），BPM 连续插值时也不会跳相位。
  */
 export function beatPhase() {
-  const { period } = currentBeat();
-  const p = (game.time % period) / period;
-  return p;
+  return game.beatPos % 1;
 }
 
 /** 距离最近一拍的时间差（秒，带符号：负 = 早了，正 = 晚了） */
 export function beatDelta() {
   const { period } = currentBeat();
-  const p = (game.time % period) / period;
-  // 距离 0（上一拍）和 1（下一拍）哪个更近
-  const toPrev = p * period;
-  const toNext = (1 - p) * period;
-  return toNext <= toPrev ? toNext : -toPrev;
+  return (game.beatPos - Math.round(game.beatPos)) * period;
 }
 
 // ---------------- 规则 ----------------
@@ -165,6 +164,10 @@ export function start() {
   game.progress = 0;
   game.time = 0;
   game.beatIndex = 0;
+  game.beatPos = 0;
+  game.judgedBeat = -1;
+  game.checkedBeat = -1;
+  game.effects.length = 0;
   game.shake = 0;
   game.flash = 0;
   game.hitStop = 0;
@@ -224,13 +227,22 @@ function catShout() {
  */
 export function tap(profile) {
   if (game.state !== 'play' || game.hitStop > 0) return false;
-  const delta = beatDelta();
+  const { period } = currentBeat();
+  const beatNo = Math.round(game.beatPos);
+  const delta = (game.beatPos - beatNo) * period;
   const abs = Math.abs(delta);
   const jc = judgeCenter();
 
+  // 这一拍已经判过了（命中 / 错拍 / 已结算漏拍）：不再计分也不重复计数。
+  // 同一个判定窗里连点只算一次，防止连点刷分。
+  if (beatNo <= game.checkedBeat || beatNo === game.judgedBeat) {
+    game.judgeFlash = 0.12;
+    game.judgeFlashKind = 'empty';
+    return false;
+  }
+
   if (abs > beat.missWindow) {
-    // 完全不在拍上：只给一点视觉反馈，不惩罚（外层误触不能扣分）
-    game.emptyTaps += 1;
+    // 完全不在拍上：只给一点视觉反馈，不扣分也不计数（外层翻页误触不能扣分）
     game.judgeFlash = 0.1;
     game.judgeFlashKind = 'empty';
     return false;
@@ -241,6 +253,8 @@ export function tap(profile) {
 
   if (!good) {
     // 在拍附近但偏得远：断连击 + 扣血 + 计数
+    // 这一拍也随之结算，之后不再按漏拍重复扣
+    game.judgedBeat = beatNo;
     game.combo = 0;
     game.emptyTaps += 1;
     game.hp = Math.max(0, game.hp - health.missDamage);
@@ -257,6 +271,7 @@ export function tap(profile) {
     return false;
   }
 
+  game.judgedBeat = beatNo;
   game.hits += 1;
   if (perfect) game.perfects += 1;
   game.combo += 1;
@@ -286,6 +301,44 @@ export function tap(profile) {
 }
 
 export function tick(dt, profile) {
+  // 节拍时钟与倒计时不受顿帧影响：顿帧只冻演出，不冻节拍
+  if (game.state === 'play') {
+    game.time += dt;
+    game.left -= dt;
+    game.progress = 1 - Math.max(0, game.left) / ROUND;
+
+    const { period } = currentBeat();
+    game.beatPos += dt / period;
+
+    // 漏拍结算：一拍过了「晚判窗口」还没被点过，才算漏拍。
+    // judgedBeat 记的是被点过的拍号，所以提前点击的连击不会被跨拍清零。
+    const lateBeats = beat.goodWindow / period;
+    const due = Math.floor(game.beatPos - lateBeats);
+    while (game.checkedBeat < due) {
+      game.checkedBeat += 1;
+      if (game.checkedBeat !== game.judgedBeat) {
+        game.combo = 0;
+        game.misses += 1;
+        if (game.misses % 4 === 0) catShout();
+      }
+    }
+
+    // 歌词：每跨过一个整拍往前走一个音节
+    const idx = Math.floor(game.beatPos);
+    if (idx > game.beatIndex) {
+      const stepped = idx - game.beatIndex;
+      game.beatIndex = idx;
+      for (let s = 0; s < stepped; s++) {
+        game.syllableIndex += 1;
+        const line = lyrics.lines[game.lyricIndex];
+        if (game.syllableIndex >= line.length) {
+          game.syllableIndex = 0;
+          game.lyricIndex = (game.lyricIndex + 1) % lyrics.lines.length;
+        }
+      }
+    }
+  }
+
   if (game.hitStop > 0) {
     game.hitStop = Math.max(0, game.hitStop - dt);
     game.flash = Math.max(0, game.flash - dt * feel.flashDecay);
@@ -330,34 +383,6 @@ export function tick(dt, profile) {
   }
 
   if (game.state !== 'play') return;
-
-  game.time += dt;
-  game.left -= dt;
-  game.progress = 1 - Math.max(0, game.left) / ROUND;
-
-  // 节拍推进：每过一拍，歌词往前走一个音节
-  const { period } = currentBeat();
-  const idx = Math.floor(game.time / period);
-  if (idx > game.beatIndex) {
-    const stepped = idx - game.beatIndex;
-    game.beatIndex = idx;
-    // 歌词推进
-    for (let s = 0; s < stepped; s++) {
-      game.syllableIndex += 1;
-      const line = lyrics.lines[game.lyricIndex];
-      if (game.syllableIndex >= line.length) {
-        game.syllableIndex = 0;
-        game.lyricIndex = (game.lyricIndex + 1) % lyrics.lines.length;
-      }
-    }
-    // 漏拍：只断连击 + 猫举牌，不扣血也不结束。
-    // 节奏游戏不该因为玩家不点就判死，失败条件交给「空击」（点错）。
-    if (game.state === 'play') {
-      game.combo = 0;
-      game.misses += 1;
-      if (game.misses % 4 === 0) catShout();
-    }
-  }
 
   if (game.left <= 0) {
     game.left = 0;
@@ -609,7 +634,9 @@ function drawCat(ctx, font) {
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate(sway);
-  drawSprite(ctx, 'assets/mech-cat.png', 0, 0, w, h);
+  // 打拍子时用挥棒的帧，平时用待机帧
+  const beat = Math.sin(performance.now() / 420) > 0;
+  drawSprite(ctx, beat ? 'assets/cat-beat.png' : 'assets/cat-idle.png', 0, 0, w, h);
   ctx.restore();
 
   if (game.catSign) {

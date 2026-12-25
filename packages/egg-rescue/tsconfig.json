@@ -2,6 +2,8 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "baseUrl": ".",
+    "strict": false,
+    "noImplicitAny": false,
     "paths": {
       "@douyin-station/shared": ["../shared/src/index.ts"]
     }

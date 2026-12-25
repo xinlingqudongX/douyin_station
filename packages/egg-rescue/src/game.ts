@@ -1,4 +1,4 @@
-﻿// 《拯救蛋仔》共享规则、数值和画法。
+// 《拯救蛋仔》共享规则、数值和画法。
 // 蛋仔挂在气球下面往上飘，玩家点一下放箭；气球被打爆，蛋仔掉回岛上就算救到。
 // 一局 10 秒，结束显示这局救到几只，并按六小只分开统计、点亮图鉴。
 // 规则和这一局的进度都放这里，Feed、详情页两个场景共用；模块只执行一次，
@@ -135,7 +135,7 @@ function drawAccessory(ctx, kind, h, w, offsetY) {
 }
 
 /** 画一只蛋仔，h 是绘制高度，rot 是倾斜弧度，options.alpha 用来画未点亮的灰影 */
-function drawEgg(ctx, key, x, y, h, rot = 0, options = {}) {
+function drawEgg(ctx, key, x, y, h, rot = 0, options: { alpha?: number } = {}) {
   const img = image('assets/egg-' + key + '.png');
   if (!ready(img)) return;
   const alpha = options.alpha == null ? 1 : options.alpha;

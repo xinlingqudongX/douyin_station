@@ -1,4 +1,4 @@
-﻿{
+{
   "name": "egg-stage",
   "private": true,
   "version": "1.0.0",
@@ -7,7 +7,8 @@
   "scripts": {
     "build": "node build.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "check": "node build.mjs && douyin-interact-bridge-cli check dist --json"
+    "check": "node build.mjs && douyin-interact-bridge-cli check dist --json",
+    "test": "node test/logic.test.mjs"
   },
   "dependencies": {
     "@douyin-station/shared": "workspace:*"

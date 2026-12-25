@@ -15,7 +15,6 @@ export const TUNING = {
 
   // 节拍
   beat: {
-    bpm: 100, // 每分钟节拍数，100 BPM = 每 0.6 秒一拍
     // 判定容差（秒）：点击时刻与最近节拍时刻的差
     perfectWindow: 0.075,
     goodWindow: 0.15,
@@ -29,12 +28,12 @@ export const TUNING = {
     judgeLineWidth: 6,
   },
 
-  // 难度三档：[进度, BPM, 每拍需要的点击数, 干扰拍占比]
+  // 难度三档：进度 0/30%/70% 三处提速（96 → 112 → 128 → 140 BPM）
   difficulty: [
-    { at: 0, bpm: 96, taps: 1, offbeat: 0 },
-    { at: 0.3, bpm: 112, taps: 1, offbeat: 0.12 },
-    { at: 0.7, bpm: 128, taps: 2, offbeat: 0.18 },
-    { at: 1, bpm: 140, taps: 2, offbeat: 0.24 },
+    { at: 0, bpm: 96 },
+    { at: 0.3, bpm: 112 },
+    { at: 0.7, bpm: 128 },
+    { at: 1, bpm: 140 },
   ],
 
   // 血量：漏拍只断连击不扣血（否则玩家不点也会死，节奏游戏不该这样），
@@ -88,11 +87,11 @@ export const TUNING = {
 
   // 机械猫
   cat: {
-    drawHeight: 300,
+    drawHeight: 340,
     signLife: 1.8,
     idleY: 0.62,
     // 猫在场地里的水平位置比例（0 = 左边缘，1 = 右边缘）
-    xRatio: 0.16,
+    xRatio: 0.19,
   },
 
   // 歌词
@@ -127,11 +126,9 @@ export function difficultyAt(progress) {
       const k = (p - a.at) / span;
       return {
         bpm: a.bpm + (b.bpm - a.bpm) * k,
-        taps: Math.round(a.taps + (b.taps - a.taps) * k),
-        offbeat: a.offbeat + (b.offbeat - a.offbeat) * k,
       };
     }
   }
   const last = table[table.length - 1];
-  return { bpm: last.bpm, taps: last.taps, offbeat: last.offbeat };
+  return { bpm: last.bpm };
 }

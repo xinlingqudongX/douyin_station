@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """把 霓虹怒目机械猫.png 处理成包内素材。
 
 原图是黄底 + 红色机械猫（戴电子眼镜）。去黄底、裁边、缩放到目标高度。
@@ -13,7 +13,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "霓虹怒目机械猫.png")
-DST = os.path.join(ROOT, "egg-stage", "assets", "mech-cat.png")
+DST = os.path.join(ROOT, "assets", "cats", "mech-cat.png")
 TARGET_H = 420
 
 im = Image.open(SRC).convert("RGBA")
@@ -45,5 +45,27 @@ if bbox:
 w2, h2 = im2.size
 nw = max(1, round(w2 * TARGET_H / h2))
 im2 = im2.resize((nw, TARGET_H), Image.LANCZOS)
+
+# 二创处理：暖色外发光 + 深色描边，让暗红色的猫在深色舞台上能看清
+from PIL import ImageFilter
+
+PAD = 30
+alpha = im2.getchannel("A")
+canvas = Image.new("RGBA", (nw + PAD * 2, TARGET_H + PAD * 2), (0, 0, 0, 0))
+
+glow_alpha = alpha.filter(ImageFilter.GaussianBlur(14))
+glow = Image.new("RGBA", im2.size, (255, 170, 90, 0))
+glow.putalpha(glow_alpha.point(lambda v: int(v * 0.85)))
+canvas.alpha_composite(glow, (PAD, PAD))
+
+mask = alpha.point(lambda v: 255 if v > 60 else 0)
+grown = mask.filter(ImageFilter.MaxFilter(9))
+outline = Image.new("RGBA", im2.size, (255, 226, 170, 255))
+outline.putalpha(grown)
+canvas.alpha_composite(outline, (PAD, PAD))
+
+canvas.alpha_composite(im2, (PAD, PAD))
+im2 = canvas
+
 im2.save(DST, "PNG", optimize=True)
-print(f"输出: {os.path.relpath(DST, ROOT)} {nw}x{TARGET_H} {os.path.getsize(DST)//1024} KB")
+print(f"输出: {os.path.relpath(DST, ROOT)} {im2.size[0]}x{im2.size[1]} {os.path.getsize(DST)//1024} KB")

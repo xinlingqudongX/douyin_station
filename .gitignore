@@ -236,3 +236,6 @@ cat-feed/raw-v3/
 # 临时日志
 *.log
 adb_args.log
+
+# 猫精灵生成原图（保留处理后的 assets/cats/*.png）
+danzai/猫精灵-raw/

@@ -3,7 +3,7 @@
 // 44.1 kHz 单声道 MP3。轮转播放、静音开关、解锁预热都走 shared 的 createAudio。
 import { createAudio } from '@douyin-station/shared';
 
-export const { unlock, play, toggleMuted, isMuted, stopAll } = createAudio(
+export const { unlock, play, toggleMuted, setMuted, isMuted, stopAll } = createAudio(
   {
     open: ['assets/open.mp3'],
     hit: ['assets/hit.mp3'],
