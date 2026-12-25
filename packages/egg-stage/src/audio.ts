@@ -15,6 +15,9 @@ export const { unlock, play, toggleMuted, setMuted, isMuted, stopAll } = createA
     'sing-a': ['assets/sing-a.mp3'],
     'sing-b': ['assets/sing-b.mp3'],
     'sing-c': ['assets/sing-c.mp3'],
+    // 每拍主拍音（离线预制，每 4 拍一个重拍）
+    'beat-tick': ['assets/beat-tick.mp3'],
+    'beat-accent': ['assets/beat-accent.mp3'],
   },
   'egg-stage.muted',
 );

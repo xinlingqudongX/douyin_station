@@ -195,7 +195,8 @@ function endRound(profile) {
 }
 
 function addPopup(x, y, text, color, size) {
-  game.effects.push({ kind: 'text', x, y, vx: 0, vy: 0, r: 0, color, text, t: 0, life: feel.popupLife, size });
+  // y0 是飘字起点，tick 里按 ease-out 曲线从 y0 上飘，不再匀速平移
+  game.effects.push({ kind: 'text', x, y, y0: y, vx: 0, vy: 0, r: 0, color, text, t: 0, life: feel.popupLife, size });
 }
 
 function burst(x, y, color, count, power) {
@@ -287,7 +288,8 @@ export function tap(profile) {
   game.judgeFlashKind = perfect ? 'perfect' : 'hit';
   game.shake = perfect ? 1.1 : 0.7;
   game.flash = perfect ? 0.34 : 0.2;
-  game.hitStop = feel.hitStop;
+  // 顿帧只给 PERFECT；GOOD 仍有闪白/回弹/微震/粒子/飘字/音效 5 层反馈
+  game.hitStop = perfect ? feel.hitStop : 0;
 
   const color = perfect ? palette.judge.perfect : palette.judge.pulse;
   burst(jc.x, jc.y, color, perfect ? effects.perfectParticles : effects.hitParticles, effects.particlePower);
@@ -296,7 +298,9 @@ export function tap(profile) {
     addPopup(jc.x, jc.y - beat.judgeRadius - 140, '连击 x' + game.combo, palette.note.normal, 42);
     play('combo', 0.8);
   }
-  play(perfect ? 'perfect' : 'hit', perfect ? 0.85 : 0.7);
+  // 连击越高，命中音效音高越高（playbackRate 1 → 1.35，封顶）
+  const pitch = 1 + Math.min(feel.hitPitchMax, Math.max(0, game.combo - 1) * feel.hitPitchStep);
+  play(perfect ? 'perfect' : 'hit', perfect ? 0.85 : 0.7, pitch);
   return true;
 }
 
@@ -323,12 +327,14 @@ export function tick(dt, profile) {
       }
     }
 
-    // 歌词：每跨过一个整拍往前走一个音节
+    // 每跨过一个整拍：打主拍音（每 4 拍一个重拍）+ 歌词往前走一个音节
     const idx = Math.floor(game.beatPos);
     if (idx > game.beatIndex) {
       const stepped = idx - game.beatIndex;
-      game.beatIndex = idx;
       for (let s = 0; s < stepped; s++) {
+        const beatNo = game.beatIndex + s + 1;
+        const accented = beatNo % 4 === 0;
+        play(accented ? 'beat-accent' : 'beat-tick', accented ? beat.accentVolume : beat.tickVolume);
         game.syllableIndex += 1;
         const line = lyrics.lines[game.lyricIndex];
         if (game.syllableIndex >= line.length) {
@@ -336,6 +342,7 @@ export function tick(dt, profile) {
           game.lyricIndex = (game.lyricIndex + 1) % lyrics.lines.length;
         }
       }
+      game.beatIndex = idx;
     }
   }
 
@@ -377,7 +384,10 @@ export function tick(dt, profile) {
     } else if (ef.kind === 'ring') {
       ef.r += feel.ringGrow * dt;
     } else {
-      ef.y -= 70 * dt;
+      // 飘字：ease-out 上飘（1 - (1-p)^3），前快后慢停住
+      const p = Math.min(1, ef.t / ef.life);
+      const ease = 1 - Math.pow(1 - p, 3);
+      ef.y = ef.y0 - feel.popupRise * ease;
     }
     if (ef.t >= ef.life) game.effects.splice(i, 1);
   }
@@ -663,7 +673,8 @@ function drawCat(ctx, font) {
 function drawEffects(ctx, font) {
   for (let i = 0; i < game.effects.length; i++) {
     const ef = game.effects[i];
-    const alpha = Math.max(0, 1 - ef.t / ef.life);
+    const p = Math.min(1, ef.t / ef.life);
+    const alpha = Math.max(0, 1 - p);
     if (ef.kind === 'bit') {
       ctx.globalAlpha = alpha;
       ctx.fillStyle = ef.color;
@@ -680,8 +691,10 @@ function drawEffects(ctx, font) {
       ctx.stroke();
       ctx.globalAlpha = 1;
     } else {
-      ctx.globalAlpha = alpha;
-      const grow = 1 + (1 - alpha) * 0.35;
+      // 飘字：前 18% 弹出放大到 1.12，之后回落到 1；60% 后开始淡出
+      const textAlpha = p < 0.6 ? 1 : Math.max(0, 1 - (p - 0.6) / 0.4);
+      const grow = p < 0.18 ? 0.82 + (p / 0.18) * 0.3 : 1.12 - ((p - 0.18) / 0.82) * 0.12;
+      ctx.globalAlpha = textAlpha;
       ctx.save();
       ctx.translate(ef.x, ef.y);
       ctx.scale(grow, grow);
@@ -706,7 +719,13 @@ function drawHud(ctx, font) {
   ctx.fill();
 
   text(ctx, font, String(game.points), cx, by + 50, 54, palette.text.primary);
-  text(ctx, font, '连击 x' + game.combo, cx, by + 104, 32, palette.note.normal);
+  // 连击数字命中时短促弹一下（comboPop 1 → 0）
+  const comboScale = 1 + game.comboPop * 0.16;
+  ctx.save();
+  ctx.translate(cx, by + 104);
+  ctx.scale(comboScale, comboScale);
+  text(ctx, font, '连击 x' + game.combo, 0, 0, 32, palette.note.normal);
+  ctx.restore();
 
   const barW = hudW - 40;
   const barX = b.left + 20;

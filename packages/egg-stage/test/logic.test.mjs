@@ -194,5 +194,36 @@ check('难度表只保留 BPM', () => {
   assert.ok(Math.abs(b.period - 60 / b.bpm) < 1e-9);
 });
 
+// 10. Phase 2：顿帧只给 PERFECT（20ms），GOOD 不顿帧
+check('顿帧只给 PERFECT', () => {
+  start();
+  assert.equal(tap(profile), true);
+  assert.equal(game.perfects, 1);
+  assert.equal(game.hitStop, 0.02, 'PERFECT 应触发 20ms 顿帧');
+
+  start();
+  while (game.beatPos < 0.85) tick(0.01, profile); // 偏早约 0.09s → GOOD 窗
+  assert.equal(tap(profile), true, 'GOOD 窗应命中');
+  assert.equal(game.perfects, 0);
+  assert.equal(game.hits, 1);
+  assert.equal(game.hitStop, 0, 'GOOD 不触发顿帧');
+});
+
+// 11. Phase 2：飘字走 ease-out 曲线（前快后慢），不再是匀速
+check('飘字 ease-out 上飘', () => {
+  start();
+  tap(profile);
+  const popup = game.effects.find((e) => e.kind === 'text');
+  assert.ok(popup, '命中应生成飘字');
+  assert.equal(popup.y0, popup.y, '飘字记录起点');
+  advance(0.06);
+  const afterHitStop = popup.y;
+  assert.ok(afterHitStop < popup.y0, '飘字应向上飘');
+  // 走完 80% 生命周期：位移应已超过匀速的 80%（ease-out：1-(1-.8)^3 = .992）
+  advance(0.5);
+  const moved = popup.y0 - popup.y;
+  assert.ok(moved > 0.9 * 96, 'ease-out 应大部分位移在前段完成，实际位移 ' + moved.toFixed(1));
+});
+
 await rm(tmp, { recursive: true, force: true });
 console.log(`\n${passed} 项逻辑断言全部通过`);

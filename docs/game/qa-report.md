@@ -86,3 +86,29 @@
 - `egg-stage-evidence/phase1.json`
 
 **门禁 1 状态**：核心循环、同拍去重、提前命中连击保持、重开清零、倒计时稳定性已通过逻辑回归；**Phase 1 通过**。下一步 Phase 2（手感：主拍音、hitStop 解耦、飘字缓动、连击激励）→ Phase 3（标题屏动态化、渐变缓存、构图与层次）→ Phase 4 复验并更新本报告。
+
+---
+
+## 6. Phase 2 手感与反馈（已完成，2026-12-25）
+
+**修改锁范围**：`Feel` 层（演出时序、音效、飘字缓动、连击激励）。未动 Phase 1 的判定规则、计分公式、状态流转。
+
+| 改动 | 参数 / 键 | 说明 |
+| :--- | :--- | :--- |
+| 每拍主拍音（新增） | `beat.tickVolume=0.2`、`beat.accentVolume=0.3`；`assets/common/audio/beat-tick.mp3`、`beat-accent.mp3` | 离线脚本 `tools/build_beat_tick.py` 生成 44.1kHz 单声道 MP3（660Hz 普通拍 90ms / 880Hz 重拍 120ms），运行时只播预制文件；`tick()` 每跨一个整拍播一次，每 4 拍加重；静音开关自动生效 |
+| 顿帧只给 PERFECT | `feel.hitStop: 0.045 → 0.02` | GOOD 不顿帧（已有闪白/回弹/微震/粒子/飘字/音效 6 层）；节拍时钟与倒计时在 Phase 1 已不被顿帧冻结 |
+| 飘字 ease-out | `feel.popupRise=96` + 新增 `y0` 起点 | 位移 `1-(1-p)^3` 前快后慢；前 18% 弹到 1.12 倍再回落；60% 后淡出（替换原来的匀速 `y -= 70*dt`） |
+| 连击音高阶梯 | `feel.hitPitchStep=0.018`、`feel.hitPitchMax=0.35` | `shared/audio.ts` 的 `play(name, volume?, rate?)` 增加 `playbackRate`（0.5–2 钳制）；命中音效音高随连击从 1.0 升到 1.35 封顶 |
+| 连击数字弹出 | `game.comboPop` | HUD 连击文字按 `1 + comboPop*0.16` 弹一下 |
+
+**新增回归断言**（`test/logic.test.mjs`，共 11 项）：
+
+```
+  PASS 顿帧只给 PERFECT
+  PASS 飘字 ease-out 上飘
+11 项逻辑断言全部通过
+```
+
+**复验**：`typecheck` 通过（shared/egg-stage），`check` ok 0 error 2.54 MB，`preview ... --dpr 1 --evidence egg-stage-evidence/phase2` → startup passed、12/12 步 passed、ready 92ms、errors []。
+
+**门禁 2 状态**：PASS（反馈闭环：命中 ≥3 层反馈、主拍音、音频解锁与静音、UI 微交互均具备）。真机听感（主拍音音量/音色、连击升调是否悦耳）留待实机复验卡。下一步 Phase 3（视觉包装：标题屏动态化、渐变缓存、构图层次）。

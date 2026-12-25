@@ -12,8 +12,8 @@ export type AudioFiles = Record<string, readonly string[]>;
 export interface AudioController {
   /** 玩家第一次点按后调用，预热所有实例（容器启动时是静音的） */
   unlock(): void;
-  /** 播放一个音效，volume 0–1 */
-  play(name: string, volume?: number): void;
+  /** 播放一个音效，volume 0–1，rate 为播放速率（1 = 原调，0.5–2 之间钳制） */
+  play(name: string, volume?: number, rate?: number): void;
   /** 切换静音，返回切换后的状态；静音时会立刻停掉所有正在播放的实例 */
   toggleMuted(): boolean;
   setMuted(value: boolean): void;
@@ -114,7 +114,7 @@ export function createAudio(files: AudioFiles, muteKey: string): AudioController
     });
   }
 
-  function play(name: string, volume?: number): void {
+  function play(name: string, volume?: number, rate?: number): void {
     if (muted) return;
     const p = pool(name);
     if (!p || p.variants.length === 0) return;
@@ -124,6 +124,7 @@ export function createAudio(files: AudioFiles, muteKey: string): AudioController
     p.idx += 1;
     try {
       audio.volume = volume == null ? 0.9 : volume;
+      audio.playbackRate = rate == null ? 1 : Math.max(0.5, Math.min(2, rate));
       audio.currentTime = 0;
       const pending = audio.play();
       if (pending && typeof pending.catch === 'function') pending.catch(() => {});

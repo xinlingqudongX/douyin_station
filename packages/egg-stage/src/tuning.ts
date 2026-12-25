@@ -20,6 +20,9 @@ export const TUNING = {
     goodWindow: 0.15,
     // 超过这么多算空击（不扣分，只断连击）
     missWindow: 0.3,
+    // 每拍主拍音音量（普通拍 / 每 4 拍的重拍）
+    tickVolume: 0.2,
+    accentVolume: 0.3,
     // 判定圈半径（设计坐标）
     judgeRadius: 150,
     // 脉冲圈起始半径
@@ -56,7 +59,8 @@ export const TUNING = {
 
   // 演出
   feel: {
-    hitStop: 0.045,
+    // 顿帧只给 PERFECT，20ms 左右（连续高频品类取 0–20ms）
+    hitStop: 0.02,
     shakePower: 9,
     shakeDecay: 5,
     flashDecay: 4.5,
@@ -65,7 +69,12 @@ export const TUNING = {
     ringLife: 0.3,
     ringGrow: 520,
     popupLife: 0.7,
+    // 飘字 ease-out 上飘距离（设计坐标）
+    popupRise: 96,
     judgeFlashLife: 0.22,
+    // 连击音高阶梯：每层 +1.8%，最多 +35%
+    hitPitchStep: 0.018,
+    hitPitchMax: 0.35,
   },
 
   effects: {
