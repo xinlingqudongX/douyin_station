@@ -1,0 +1,15 @@
+﻿{
+  "name": "egg-stage",
+  "private": true,
+  "version": "1.0.0",
+  "description": "蛋仔主唱：跟着节拍点击，蛋仔在台中央主唱",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "check": "node build.mjs && douyin-interact-bridge-cli check dist --json"
+  },
+  "dependencies": {
+    "@douyin-station/shared": "workspace:*"
+  }
+}

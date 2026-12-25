@@ -1,0 +1,12 @@
+{
+  "name": "@douyin-station/shared",
+  "private": true,
+  "version": "1.0.0",
+  "description": "抖音小站作品的公共模块：音频轮转、云存档、安全区布局、离屏缓存、坐标换算、dy 类型",
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  }
+}

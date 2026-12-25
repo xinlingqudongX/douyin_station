@@ -1,0 +1,15 @@
+{
+  "name": "egg-rescue",
+  "private": true,
+  "version": "1.0.0",
+  "description": "拯救蛋仔：点按射爆气球，把蛋仔救回岛上",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "check": "node build.mjs && douyin-interact-bridge-cli check dist --json"
+  },
+  "dependencies": {
+    "@douyin-station/shared": "workspace:*"
+  }
+}
