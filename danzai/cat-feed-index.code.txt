@@ -1,0 +1,773 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#160f2b">
+<title>橘猫求喂粮</title>
+<style>
+  :root{
+    --ink:#f6efff;
+    --muted:#b6a4d8;
+    --orange:#ffa14a;
+    --orange-deep:#ef6f14;
+    --cyan:#5ce7ff;
+    --panel:rgba(40,27,66,.72);
+    --line:rgba(163,132,224,.26);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{
+    margin:0;height:100%;overflow:hidden;background:#160f2b;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    user-select:none;-webkit-user-select:none;touch-action:none;
+  }
+  #app{
+    position:relative;display:flex;flex-direction:column;height:100%;width:100%;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:10px 16px 6px;flex:0 0 auto;
+  }
+  .brand{display:flex;align-items:baseline;gap:8px}
+  .brand h1{margin:0;font-size:19px;letter-spacing:.5px;font-weight:700}
+  .brand span{font-size:11px;color:var(--muted);letter-spacing:1px}
+  .icon-btn{
+    width:40px;height:40px;border-radius:14px;border:1px solid var(--line);
+    background:var(--panel);color:var(--ink);font-size:17px;line-height:1;
+    display:flex;align-items:center;justify-content:center;cursor:pointer;
+  }
+  .icon-btn:active{transform:scale(.94)}
+  .hud{
+    flex:0 0 auto;margin:2px 16px 6px;padding:10px 12px;border-radius:18px;
+    background:var(--panel);border:1px solid var(--line);
+    display:flex;flex-direction:column;gap:8px;
+  }
+  .meter{display:flex;align-items:center;gap:10px}
+  .meter .label{flex:0 0 52px;font-size:12px;color:var(--muted)}
+  .track{
+    position:relative;flex:1 1 auto;height:12px;border-radius:8px;
+    background:rgba(255,255,255,.09);overflow:hidden;
+  }
+  .fill{position:absolute;inset:0;width:0%;border-radius:8px;transition:width .22s ease}
+  .fill.food{background:linear-gradient(90deg,#ffc46b,#ff8a3d)}
+  .fill.hunger{background:linear-gradient(90deg,#6fe3ff,#8f7bff)}
+  .fill.hunger.hot{background:linear-gradient(90deg,#ffb347,#ff5d6c)}
+  .meter .value{flex:0 0 46px;text-align:right;font-size:12px;color:var(--ink);font-variant-numeric:tabular-nums}
+  .stage-wrap{position:relative;flex:1 1 auto;min-height:0;margin:0 10px}
+  #stage{display:block;width:100%;height:100%;border-radius:22px}
+  .bubble{
+    position:absolute;left:50%;top:6%;transform:translate(-50%,0) scale(.9);
+    max-width:78%;padding:8px 14px;border-radius:16px 16px 16px 4px;
+    background:rgba(255,255,255,.94);color:#2a1a3e;font-size:13px;font-weight:600;
+    line-height:1.35;text-align:center;opacity:0;transition:opacity .18s ease,transform .18s ease;
+    pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.28);
+  }
+  .bubble.show{opacity:1;transform:translate(-50%,0) scale(1)}
+  .mood-tag{
+    position:absolute;right:10px;top:10px;padding:4px 10px;border-radius:999px;
+    background:rgba(20,12,36,.62);border:1px solid var(--line);
+    font-size:11px;color:var(--cyan);letter-spacing:.5px;
+  }
+  .overlay{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    padding:24px;background:rgba(14,8,28,.62);backdrop-filter:blur(3px);
+    opacity:0;pointer-events:none;transition:opacity .2s ease;
+  }
+  .overlay.show{opacity:1;pointer-events:auto}
+  .card{
+    width:100%;max-width:320px;padding:20px 18px;border-radius:22px;
+    background:linear-gradient(160deg,rgba(58,38,92,.96),rgba(32,20,54,.96));
+    border:1px solid var(--line);text-align:center;
+    box-shadow:0 18px 44px rgba(0,0,0,.42);
+  }
+  .card h2{margin:0 0 6px;font-size:20px}
+  .card p{margin:0 0 16px;font-size:13px;line-height:1.6;color:var(--muted)}
+  .card .stat{font-size:30px;font-weight:800;color:var(--orange);margin:2px 0 14px}
+  .card .btn{width:100%;flex:0 0 auto;min-height:50px}
+  .actions{
+    flex:0 0 auto;display:flex;gap:10px;padding:10px 16px 14px;
+  }
+  .btn{
+    flex:1 1 0;min-height:52px;border-radius:18px;border:1px solid var(--line);
+    background:var(--panel);color:var(--ink);font-size:15px;font-weight:700;
+    display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;
+    transition:transform .08s ease,filter .15s ease;
+  }
+  .btn:active{transform:scale(.96)}
+  .btn.primary{
+    flex:1.5 1 0;border:none;color:#2a1200;
+    background:linear-gradient(180deg,#ffc06a,#ff8a3d);
+    box-shadow:0 8px 20px rgba(255,138,61,.32);
+  }
+  .btn.primary:disabled{filter:grayscale(.65) brightness(.72);box-shadow:none}
+  .btn.ghost{flex:.8 1 0;font-size:13px;color:var(--muted)}
+  .hint{
+    flex:0 0 auto;text-align:center;font-size:11px;color:var(--muted);
+    padding:0 16px 6px;letter-spacing:.3px;
+  }
+  @media (min-width:720px){
+    #app{max-width:460px;margin:0 auto}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <div class="brand">
+      <h1>橘猫求喂粮</h1>
+      <span>SCI-FI CAT</span>
+    </div>
+    <button class="icon-btn" id="soundBtn" type="button" aria-label="静音开关">🔊</button>
+  </div>
+
+  <div class="hud">
+    <div class="meter">
+      <div class="label">猫粮</div>
+      <div class="track"><div class="fill food" id="foodFill"></div></div>
+      <div class="value" id="foodValue">8 / 8</div>
+    </div>
+    <div class="meter">
+      <div class="label">饥饿</div>
+      <div class="track"><div class="fill hunger" id="hungerFill"></div></div>
+      <div class="value" id="hungerValue">55%</div>
+    </div>
+  </div>
+
+  <div class="stage-wrap">
+    <canvas id="stage"></canvas>
+    <div class="bubble" id="bubble"></div>
+    <div class="mood-tag" id="moodTag">表情 · 待机</div>
+    <div class="overlay show" id="overlay">
+      <div class="card" id="card"></div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn primary" id="feedBtn" type="button" disabled>投喂猫粮</button>
+    <button class="btn" id="petBtn" type="button" disabled>逗一逗</button>
+    <button class="btn ghost" id="resetBtn" type="button">重开</button>
+  </div>
+  <div class="hint">猫会自己换表情 · 饥饿满了它就走 · 点猫也能逗它</div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var SPRITE_SRC = "data:BASE64_REMOVED";
+  var CELL = 360;
+  var COLS = 5;
+  var FRAME_IDS = [
+    "01-idle", "02-blink", "03-beg", "04-hungry", "05-eat",
+    "06-happy", "07-angry", "08-sleepy", "09-surprise", "10-love"
+  ];
+  var MOODS = {
+    "idle": { frame: "01-idle", dur: 2.0, label: "待机" },
+    "blink": { frame: "02-blink", dur: 0.55, label: "眨眼" },
+    "beg": { frame: "03-beg", dur: 1.7, label: "求喂" },
+    "hungry": { frame: "04-hungry", dur: 1.9, label: "饿肚子" },
+    "eat": { frame: "05-eat", dur: 1.5, label: "开吃" },
+    "happy": { frame: "06-happy", dur: 1.7, label: "开心" },
+    "angry": { frame: "07-angry", dur: 1.4, label: "生气" },
+    "sleepy": { frame: "08-sleepy", dur: 2.8, label: "困了" },
+    "surprise": { frame: "09-surprise", dur: 1.2, label: "惊讶" },
+    "love": { frame: "10-love", dur: 1.9, label: "喜欢" }
+  };
+  var MAX_FOOD = 8;
+  var LOGIC_W = 390;
+
+  var canvas = document.getElementById("stage");
+  var ctx = canvas.getContext("2d");
+  var bubbleEl = document.getElementById("bubble");
+  var moodTagEl = document.getElementById("moodTag");
+  var overlayEl = document.getElementById("overlay");
+  var cardEl = document.getElementById("card");
+  var feedBtn = document.getElementById("feedBtn");
+  var petBtn = document.getElementById("petBtn");
+  var resetBtn = document.getElementById("resetBtn");
+  var soundBtn = document.getElementById("soundBtn");
+  var foodFill = document.getElementById("foodFill");
+  var foodValue = document.getElementById("foodValue");
+  var hungerFill = document.getElementById("hungerFill");
+  var hungerValue = document.getElementById("hungerValue");
+
+  var sprite = new Image();
+  var spriteReady = false;
+  sprite.onload = function () { spriteReady = true; };
+  sprite.src = SPRITE_SRC;
+
+  var state = "ready";
+  var food = MAX_FOOD;
+  var hunger = 55;
+  var fedCount = 0;
+  var failTimer = 0;
+  var mood = "idle";
+  var moodLeft = MOODS.idle.dur;
+  var lockMood = null;
+  var feeding = false;
+  var time = 0;
+  var scale = 1;
+  var viewH = 520;
+  var groundY = 460;
+  var particles = [];
+  var floaters = [];
+  var stars = [];
+  var bubbleTimer = 0;
+  var muted = false;
+  var audioCtx = null;
+  var best = loadBest();
+
+  function loadBest() {
+    try {
+      var raw = localStorage.getItem("catfeed.best");
+      var num = Number(raw);
+      return Number.isFinite(num) && num > 0 ? num : 0;
+    } catch (err) {
+      return 0;
+    }
+  }
+
+  function saveBest(value) {
+    try {
+      localStorage.setItem("catfeed.best", String(value));
+    } catch (err) {
+      return;
+    }
+  }
+
+  function makeStars() {
+    stars = [];
+    for (var i = 0; i < 46; i += 1) {
+      stars.push({
+        x: Math.random() * LOGIC_W,
+        y: Math.random() * 300,
+        r: Math.random() * 1.5 + 0.4,
+        p: Math.random() * Math.PI * 2,
+        s: Math.random() * 0.8 + 0.4
+      });
+    }
+  }
+
+  function resize() {
+    var rect = canvas.getBoundingClientRect();
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var w = Math.max(1, Math.round(rect.width * dpr));
+    var h = Math.max(1, Math.round(rect.height * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    scale = w / LOGIC_W;
+    viewH = h / scale;
+    groundY = viewH - 62;
+  }
+
+  function ensureAudio() {
+    if (audioCtx) {
+      return audioCtx;
+    }
+    try {
+      var Ctor = window.AudioContext || window.webkitAudioContext;
+      if (Ctor) {
+        audioCtx = new Ctor();
+      }
+    } catch (err) {
+      audioCtx = null;
+    }
+    return audioCtx;
+  }
+
+  function tone(freq, dur, type, gain, slideTo) {
+    if (muted) {
+      return;
+    }
+    var ac = ensureAudio();
+    if (!ac) {
+      return;
+    }
+    try {
+      if (ac.state === "suspended") {
+        ac.resume();
+      }
+      var osc = ac.createOscillator();
+      var amp = ac.createGain();
+      osc.type = type || "sine";
+      osc.frequency.setValueAtTime(freq, ac.currentTime);
+      if (slideTo) {
+        osc.frequency.exponentialRampToValueAtTime(slideTo, ac.currentTime + dur);
+      }
+      amp.gain.setValueAtTime(0.0001, ac.currentTime);
+      amp.gain.exponentialRampToValueAtTime(gain || 0.12, ac.currentTime + 0.02);
+      amp.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + dur);
+      osc.connect(amp);
+      amp.connect(ac.destination);
+      osc.start();
+      osc.stop(ac.currentTime + dur + 0.02);
+    } catch (err) {
+      return;
+    }
+  }
+
+  function playMeow() {
+    tone(660, 0.16, "sine", 0.1, 880);
+    tone(880, 0.2, "triangle", 0.07, 520);
+  }
+
+  function playFeed() {
+    tone(520, 0.08, "square", 0.07, 760);
+  }
+
+  function playEat() {
+    tone(180, 0.1, "sawtooth", 0.06, 120);
+    tone(240, 0.12, "triangle", 0.05, 160);
+  }
+
+  function playWin() {
+    tone(523, 0.12, "sine", 0.1, 659);
+    tone(784, 0.18, "sine", 0.08, 1046);
+  }
+
+  function playLose() {
+    tone(320, 0.2, "sine", 0.09, 180);
+  }
+
+  function showBubble(text, seconds) {
+    bubbleEl.textContent = text;
+    bubbleEl.classList.add("show");
+    bubbleTimer = seconds || 1.8;
+  }
+
+  function hideBubble() {
+    bubbleEl.classList.remove("show");
+  }
+
+  function setMood(name, seconds) {
+    if (!MOODS[name]) {
+      return;
+    }
+    mood = name;
+    moodLeft = seconds || MOODS[name].dur;
+    moodTagEl.textContent = "表情 · " + MOODS[name].label;
+  }
+
+  function pickMood() {
+    if (state !== "playing") {
+      setMood("idle", 2.2);
+      return;
+    }
+    if (hunger >= 88) {
+      setMood("beg", 1.8);
+      return;
+    }
+    if (hunger >= 62) {
+      setMood(Math.random() < 0.55 ? "hungry" : "beg", 1.8);
+      return;
+    }
+    var pool = ["idle", "blink", "happy", "surprise", "idle", "sleepy", "blink", "happy"];
+    var name = pool[Math.floor(Math.random() * pool.length)];
+    if (name === mood) {
+      name = pool[(pool.indexOf(name) + 1) % pool.length];
+    }
+    setMood(name);
+  }
+
+  function updateHud() {
+    var foodPct = (food / MAX_FOOD) * 100;
+    foodFill.style.width = foodPct.toFixed(1) + "%";
+    foodValue.textContent = food + " / " + MAX_FOOD;
+    hungerFill.style.width = hunger.toFixed(1) + "%";
+    hungerValue.textContent = Math.round(hunger) + "%";
+    if (hunger >= 70) {
+      hungerFill.classList.add("hot");
+    } else {
+      hungerFill.classList.remove("hot");
+    }
+    feedBtn.disabled = state !== "playing" || food <= 0 || feeding;
+    petBtn.disabled = state !== "playing";
+  }
+
+  function spawnFood() {
+    for (var i = 0; i < 14; i += 1) {
+      particles.push({
+        x: LOGIC_W / 2 + (Math.random() - 0.5) * 60,
+        y: groundY - 6,
+        vx: (Math.random() - 0.5) * 90,
+        vy: -Math.random() * 150 - 60,
+        life: 0.9 + Math.random() * 0.4,
+        age: 0,
+        r: 2 + Math.random() * 2.6
+      });
+    }
+  }
+
+  function addFloater(text, color) {
+    floaters.push({
+      x: LOGIC_W / 2 + (Math.random() - 0.5) * 40,
+      y: groundY - 150,
+      text: text,
+      color: color || "#ffc46b",
+      age: 0,
+      life: 1.1
+    });
+  }
+
+  function feed() {
+    if (state !== "playing" || feeding || food <= 0) {
+      return;
+    }
+    food -= 1;
+    fedCount += 1;
+    hunger = Math.max(0, hunger - 24);
+    feeding = true;
+    lockMood = { name: "eat", left: 1.5 };
+    setMood("eat", 1.5);
+    spawnFood();
+    playFeed();
+    playEat();
+    showBubble("啊呜啊呜，好吃！", 1.6);
+    addFloater("+1 投喂", "#ffc46b");
+    updateHud();
+    if (fedCount >= MAX_FOOD) {
+      endGame(true);
+    }
+  }
+
+  function pet() {
+    if (state !== "playing") {
+      return;
+    }
+    var options = ["surprise", "love", "angry", "happy"];
+    var name = options[Math.floor(Math.random() * options.length)];
+    lockMood = { name: name, left: MOODS[name].dur };
+    setMood(name, MOODS[name].dur);
+    if (name === "love") {
+      showBubble("喵呜～再摸一下", 1.6);
+      playMeow();
+    } else if (name === "angry") {
+      showBubble("喵！别烦我", 1.4);
+      tone(300, 0.12, "square", 0.06, 200);
+    } else if (name === "surprise") {
+      showBubble("喵？！", 1.2);
+      tone(760, 0.1, "sine", 0.08, 980);
+    } else {
+      showBubble("好开心喵", 1.4);
+      playMeow();
+    }
+  }
+
+  function startGame() {
+    state = "playing";
+    food = MAX_FOOD;
+    hunger = 55;
+    fedCount = 0;
+    failTimer = 0;
+    feeding = false;
+    lockMood = null;
+    particles = [];
+    floaters = [];
+    setMood("idle", 2.2);
+    overlayEl.classList.remove("show");
+    showBubble("我饿了，快喂我！", 2.2);
+    playMeow();
+    updateHud();
+  }
+
+  function endGame(win) {
+    if (state === "over") {
+      return;
+    }
+    state = "over";
+    feeding = false;
+    lockMood = null;
+    setMood(win ? "love" : "angry", 3);
+    if (win) {
+      showBubble("吃饱了，好满足喵", 3);
+      playWin();
+    } else {
+      showBubble("等太久了，我走啦", 3);
+      playLose();
+    }
+    if (fedCount > best) {
+      best = fedCount;
+      saveBest(best);
+    }
+    updateHud();
+    cardEl.innerHTML =
+      '<h2>' + (win ? "喂饱啦" : "猫走啦") + "</h2>" +
+      "<p>" + (win ? "这只戴眼镜的橘猫吃得肚子圆滚滚" : "饥饿条满了，它生气地走了") + "</p>" +
+      '<div class="stat">' + fedCount + " 次</div>" +
+      "<p>历史最多投喂 " + best + " 次</p>" +
+      '<button class="btn primary" id="againBtn" type="button">再来一局</button>';
+    overlayEl.classList.add("show");
+    var again = document.getElementById("againBtn");
+    if (again) {
+      again.addEventListener("click", startGame);
+    }
+  }
+
+  function update(dt) {
+    time += dt;
+    if (bubbleTimer > 0) {
+      bubbleTimer -= dt;
+      if (bubbleTimer <= 0) {
+        hideBubble();
+      }
+    }
+    if (state === "playing") {
+      hunger = Math.min(100, hunger + dt * (1.15 + fedCount * 0.05));
+      if (hunger >= 100) {
+        failTimer += dt;
+        if (failTimer > 2.4) {
+          endGame(false);
+        }
+      } else {
+        failTimer = 0;
+      }
+      if (lockMood) {
+        lockMood.left -= dt;
+        if (lockMood.left <= 0) {
+          lockMood = null;
+          feeding = false;
+          moodLeft = 0;
+          updateHud();
+        }
+      } else {
+        moodLeft -= dt;
+        if (moodLeft <= 0) {
+          pickMood();
+        }
+      }
+      if (hunger >= 70 && bubbleTimer <= 0 && Math.random() < dt * 0.55) {
+        showBubble(hunger >= 92 ? "再不给粮我就走啦！" : "喵～求喂粮", 1.8);
+      }
+    }
+    var i;
+    for (i = particles.length - 1; i >= 0; i -= 1) {
+      var p = particles[i];
+      p.age += dt;
+      if (p.age >= p.life) {
+        particles.splice(i, 1);
+        continue;
+      }
+      p.vy += 420 * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+    }
+    for (i = floaters.length - 1; i >= 0; i -= 1) {
+      var f = floaters[i];
+      f.age += dt;
+      if (f.age >= f.life) {
+        floaters.splice(i, 1);
+      }
+    }
+  }
+
+  function drawBackground() {
+    var grad = ctx.createLinearGradient(0, 0, 0, viewH);
+    grad.addColorStop(0, "#241640");
+    grad.addColorStop(0.55, "#1b1233");
+    grad.addColorStop(1, "#120b22");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, LOGIC_W, viewH);
+
+    var i;
+    for (i = 0; i < stars.length; i += 1) {
+      var s = stars[i];
+      var tw = 0.45 + 0.55 * Math.abs(Math.sin(time * s.s + s.p));
+      ctx.globalAlpha = tw * 0.85;
+      ctx.fillStyle = "#cfe9ff";
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    var glow = ctx.createRadialGradient(
+      LOGIC_W / 2, groundY - 40, 10,
+      LOGIC_W / 2, groundY - 40, 190
+    );
+    glow.addColorStop(0, "rgba(92,231,255,.16)");
+    glow.addColorStop(1, "rgba(92,231,255,0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, LOGIC_W, viewH);
+
+    ctx.fillStyle = "rgba(255,255,255,.05)";
+    ctx.beginPath();
+    ctx.ellipse(LOGIC_W / 2, groundY + 12, 132, 20, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawBowl() {
+    var bx = LOGIC_W / 2;
+    var by = groundY + 4;
+    ctx.save();
+    ctx.fillStyle = "#e2564f";
+    ctx.beginPath();
+    ctx.moveTo(bx - 44, by - 16);
+    ctx.lineTo(bx + 44, by - 16);
+    ctx.lineTo(bx + 30, by + 12);
+    ctx.quadraticCurveTo(bx, by + 22, bx - 30, by + 12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#ff8b7d";
+    ctx.beginPath();
+    ctx.ellipse(bx, by - 16, 44, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+    if (food > 0) {
+      ctx.fillStyle = "#c98a3c";
+      for (var i = 0; i < Math.min(food, 6); i += 1) {
+        ctx.beginPath();
+        ctx.arc(bx - 24 + i * 10, by - 18 - (i % 2) * 3, 3.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawCat() {
+    if (!spriteReady) {
+      return;
+    }
+    var index = FRAME_IDS.indexOf(MOODS[mood].frame);
+    if (index < 0) {
+      index = 0;
+    }
+    var col = index % COLS;
+    var row = Math.floor(index / COLS);
+    var size = 300;
+    var breathe = 1 + Math.sin(time * 2.1) * 0.012;
+    var bob = Math.sin(time * 2.1) * 2.2;
+    var cx = LOGIC_W / 2;
+    var bottom = groundY - 4 + bob;
+
+    ctx.save();
+    ctx.translate(cx, bottom);
+    ctx.scale(breathe, breathe);
+    ctx.shadowColor = "rgba(92,231,255,.5)";
+    ctx.shadowBlur = 16;
+    ctx.drawImage(
+      sprite,
+      col * CELL, row * CELL, CELL, CELL,
+      -size / 2, -size, size, size
+    );
+    ctx.restore();
+  }
+
+  function drawParticles() {
+    for (var i = 0; i < particles.length; i += 1) {
+      var p = particles[i];
+      var alpha = 1 - p.age / p.life;
+      ctx.globalAlpha = Math.max(0, alpha);
+      ctx.fillStyle = "#e8b25f";
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawFloaters() {
+    ctx.textAlign = "center";
+    ctx.font = "700 16px -apple-system, PingFang SC, sans-serif";
+    for (var i = 0; i < floaters.length; i += 1) {
+      var f = floaters[i];
+      var t = f.age / f.life;
+      ctx.globalAlpha = Math.max(0, 1 - t);
+      ctx.fillStyle = f.color;
+      ctx.fillText(f.text, f.x, f.y - t * 46);
+    }
+    ctx.globalAlpha = 1;
+    ctx.textAlign = "left";
+  }
+
+  function render() {
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    drawBackground();
+    drawBowl();
+    drawCat();
+    drawParticles();
+    drawFloaters();
+    document.body.dataset.phase = state;
+  }
+
+  var last = 0;
+  function loop(now) {
+    if (!last) {
+      last = now;
+    }
+    var dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
+    last = now;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  feedBtn.addEventListener("click", feed);
+  petBtn.addEventListener("click", pet);
+  resetBtn.addEventListener("click", function () {
+    if (state === "playing") {
+      startGame();
+    } else {
+      startGame();
+    }
+  });
+  soundBtn.addEventListener("click", function () {
+    muted = !muted;
+    soundBtn.textContent = muted ? "🔇" : "🔊";
+    if (!muted) {
+      tone(660, 0.08, "sine", 0.08, 880);
+    }
+  });
+  canvas.addEventListener("pointerdown", function (event) {
+    var rect = canvas.getBoundingClientRect();
+    var x = ((event.clientX - rect.left) / rect.width) * LOGIC_W;
+    var y = ((event.clientY - rect.top) / rect.height) * viewH;
+    if (x > 60 && x < LOGIC_W - 60 && y > groundY - 300 && y < groundY + 20) {
+      pet();
+    }
+  });
+  window.addEventListener("resize", function () {
+    resize();
+  });
+  document.addEventListener("visibilitychange", function () {
+    last = 0;
+  });
+
+  makeStars();
+  resize();
+  updateHud();
+  cardEl.innerHTML =
+    '<h2>橘猫求喂粮</h2>' +
+    "<p>戴眼镜的科幻橘猫饿了。它会自动换表情，<br>饥饿条满了就会走掉。</p>" +
+    '<div class="stat">' + MAX_FOOD + " 份猫粮</div>" +
+    "<p>投喂 " + MAX_FOOD + " 次就能把它喂饱</p>" +
+    '<button class="btn primary" id="startBtn" type="button">开始投喂</button>';
+  overlayEl.classList.add("show");
+  var startBtn = document.getElementById("startBtn");
+  if (startBtn) {
+    startBtn.addEventListener("click", startGame);
+  }
+  requestAnimationFrame(loop);
+
+  window.__SKILL_APP__ = {
+    kind: "cat-feed",
+    snapshot: function () {
+      return {
+        phase: state,
+        food: food,
+        hunger: hunger,
+        fedCount: fedCount,
+        mood: mood,
+        muted: muted,
+        best: best
+      };
+    },
+    start: startGame,
+    feed: feed,
+    pet: pet
+  };
+})();
+</script>
+</body>
+</html>

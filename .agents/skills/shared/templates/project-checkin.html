@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>今日打卡</title>
+<style>
+  :root {
+    --bg: #eef6ff; --surface: #ffffff; --ink: #10233f; --muted: #5b6b82;
+    --accent: #1d4ed8; --soft: #d9ebff; --onAccent: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  html { min-height: 100%; }
+  body {
+    margin: 0; min-height: 100dvh; overflow-x: hidden;
+    background: radial-gradient(circle at 50% 0%, var(--soft), var(--bg) 62%);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .app {
+    position: relative; display: flex; flex-direction: column; gap: 14px;
+    width: 100%; max-width: 440px; min-height: 100dvh; margin: 0 auto;
+    padding: max(20px, env(safe-area-inset-top)) 18px max(24px, env(safe-area-inset-bottom));
+  }
+  .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .eyebrow { margin: 0 0 5px; color: var(--accent); font-size: 12px; font-weight: 800; letter-spacing: 2px; }
+  h1 { margin: 0 0 6px; font-size: clamp(26px, 7vw, 34px); line-height: 1.22; letter-spacing: .5px; }
+  .subtitle { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
+  .icon-btn {
+    flex: none; width: 48px; height: 48px; border-radius: 16px;
+    border: 1px solid rgba(0, 0, 0, .08); background: var(--surface);
+    color: var(--ink); font-size: 21px; cursor: pointer; touch-action: manipulation;
+  }
+  .card {
+    display: flex; flex-direction: column; align-items: center; gap: 14px;
+    padding: 20px 18px 18px; border-radius: 28px; background: var(--surface);
+    box-shadow: 0 18px 44px rgba(0, 0, 0, .08);
+  }
+  .ring {
+    --p: 0;
+    display: grid; place-items: center; width: 208px; height: 208px; border-radius: 50%;
+    background: conic-gradient(var(--accent) calc(var(--p) * 1%), var(--soft) 0);
+    transition: background .2s ease;
+  }
+  .ring-inner {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    width: 174px; height: 174px; border-radius: 50%; background: var(--surface);
+  }
+  .emoji { font-size: 52px; line-height: 1; margin-bottom: 2px; }
+  .count { display: flex; align-items: baseline; gap: 4px; font-size: 38px; font-weight: 900; line-height: 1.1; }
+  .den { color: var(--muted); font-size: 15px; font-weight: 600; white-space: nowrap; }
+  .goal-line { margin: 0; color: var(--muted); font-size: 14px; }
+  .bar { width: 100%; height: 12px; overflow: hidden; border-radius: 999px; background: var(--soft); }
+  .bar i { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--accent); transition: width .25s ease; }
+  .message { min-height: 22px; margin: 0; color: var(--muted); font-size: 14px; line-height: 1.6; text-align: center; }
+  .actions { display: grid; grid-template-columns: 1fr 1.35fr; gap: 12px; }
+  .btn {
+    min-height: 58px; border: 0; border-radius: 18px; font: inherit;
+    font-size: 18px; font-weight: 800; cursor: pointer; touch-action: manipulation;
+    transition: transform .08s ease, opacity .15s ease;
+  }
+  .btn:active { transform: scale(.97); }
+  .btn.ghost { background: var(--surface); color: var(--ink); border: 1px solid rgba(0, 0, 0, .10); }
+  .btn.primary { background: var(--accent); color: var(--onAccent); box-shadow: 0 10px 24px rgba(0, 0, 0, .16); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  .footer { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: auto; padding-top: 4px; }
+  .done-card {
+    width: 100%; padding: 14px 16px; border-radius: 18px; text-align: center;
+    background: var(--surface); border: 1px solid rgba(0, 0, 0, .08);
+    animation: pop .32s ease;
+  }
+  .done-card.hidden { display: none; }
+  .done-card strong { display: block; margin-bottom: 4px; font-size: 18px; }
+  .done-card p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+  .reset-btn {
+    min-height: 48px; padding: 0 14px; border: 0; background: transparent;
+    color: var(--muted); font: inherit; font-size: 14px; text-decoration: underline;
+    cursor: pointer; touch-action: manipulation;
+  }
+  .date { margin: 0; color: var(--muted); font-size: 12px; opacity: .8; }
+  .toast {
+    position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom));
+    z-index: 30; max-width: calc(100vw - 32px); padding: 12px 18px;
+    border-radius: 999px; background: var(--ink); color: var(--surface);
+    font-size: 14px; text-align: center; pointer-events: none;
+    opacity: 0; transform: translate(-50%, 16px); transition: opacity .2s ease, transform .2s ease;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .confetti { position: fixed; z-index: 20; pointer-events: none; font-size: 22px; animation: fall 1.4s ease-out forwards; }
+  @keyframes pop { 0% { transform: scale(.94); opacity: .4; } 100% { transform: scale(1); opacity: 1; } }
+  @keyframes fall {
+    0% { transform: translateY(0) rotate(0); opacity: 1; }
+    100% { transform: translateY(55vh) rotate(280deg); opacity: 0; }
+  }
+  @media (max-height: 680px) {
+    .app { gap: 10px; padding-top: max(14px, env(safe-area-inset-top)); padding-bottom: max(14px, env(safe-area-inset-bottom)); }
+    .top h1 { font-size: 24px; margin-bottom: 4px; }
+    .subtitle { font-size: 13px; }
+    .card { gap: 10px; padding: 14px 14px 12px; }
+    .ring { width: 172px; height: 172px; }
+    .ring-inner { width: 144px; height: 144px; }
+    .emoji { font-size: 42px; }
+    .count { font-size: 32px; }
+    .goal-line { display: none; }
+    .btn { min-height: 54px; }
+    .message { font-size: 13px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<main class="app" id="app" data-state="active">
+  <header class="top">
+    <div>
+      <p class="eyebrow" id="eyebrow">今日打卡</p>
+      <h1 id="title">今日打卡</h1>
+      <p class="subtitle" id="subtitle">点一下记录一次，向今天的小目标前进。</p>
+    </div>
+    <button class="icon-btn" id="soundBtn" type="button" aria-label="静音" aria-pressed="false">🔊</button>
+  </header>
+
+  <section class="card" id="card" aria-live="polite">
+    <div class="ring" id="ring">
+      <div class="ring-inner">
+        <span class="emoji" id="emoji" aria-hidden="true">💧</span>
+        <div class="count"><span id="count">0</span><span class="den">/ <span id="goal">8</span> <span id="unit">杯</span></span></div>
+      </div>
+    </div>
+    <p class="goal-line" id="goalLine">今天的目标：8 杯</p>
+    <div class="bar" aria-hidden="true"><i id="barFill"></i></div>
+    <p class="message" id="message">还没有记录，点一下开始吧。</p>
+  </section>
+
+  <section class="actions" aria-label="记录进度">
+    <button class="btn ghost" id="minusBtn" type="button">− 1 杯</button>
+    <button class="btn primary" id="plusBtn" type="button">+ 1 杯</button>
+  </section>
+
+  <footer class="footer">
+    <div class="done-card hidden" id="doneCard" role="status">
+      <strong id="doneTitle">今天达标啦！</strong>
+      <p id="doneText">给自己一点掌声，明天继续保持。</p>
+    </div>
+    <button class="reset-btn" id="resetBtn" type="button">重置今日记录</button>
+    <p class="date" id="dateText"></p>
+  </footer>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</main>
+
+<script>
+'use strict';
+(() => {
+  const CFG = __APP_CONFIG_JSON__;
+  const COL = CFG.palette;
+  const app = document.getElementById('app');
+  const ring = document.getElementById('ring');
+  const countEl = document.getElementById('count');
+  const messageEl = document.getElementById('message');
+  const doneCard = document.getElementById('doneCard');
+
+  function luminance(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    const rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => {
+      v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4);
+    });
+    return .2126 * rgb[0] + .7152 * rgb[1] + .0722 * rgb[2];
+  }
+  function setVars() {
+    const root = document.documentElement.style;
+    root.setProperty('--bg', COL.bg);
+    root.setProperty('--surface', COL.surface);
+    root.setProperty('--ink', COL.ink);
+    root.setProperty('--muted', COL.muted);
+    root.setProperty('--accent', COL.accent);
+    root.setProperty('--soft', COL.soft);
+    root.setProperty('--onAccent', luminance(COL.accent) > .179 ? '#1d1a17' : '#ffffff');
+  }
+
+  function clamp(n, lo, hi) { return Math.max(lo, Math.min(hi, n)); }
+  function dateKey() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  const dayKey = dateKey();
+  const storageKey = 'skill-checkin:' + CFG.storageKey + ':' + dayKey;
+
+  function loadCount() {
+    try {
+      const n = Number(localStorage.getItem(storageKey));
+      return Number.isFinite(n) ? clamp(Math.floor(n), 0, 9999) : 0;
+    } catch (_) { return 0; }
+  }
+  function saveCount() {
+    try { localStorage.setItem(storageKey, String(state.count)); } catch (_) {}
+  }
+
+  const sfx = (() => {
+    let ac = null, muted = !!CFG.defaultMuted;
+    function ensure() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!ac) ac = new AC();
+        if (ac.state === 'suspended') ac.resume();
+      } catch (_) {}
+    }
+    function tone(from, to, dur, type, vol) {
+      if (muted) return;
+      ensure();
+      if (!ac) return;
+      try {
+        const t = ac.currentTime;
+        const osc = ac.createOscillator(), gain = ac.createGain();
+        osc.type = type; osc.frequency.setValueAtTime(from, t);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(40, to), t + dur);
+        gain.gain.setValueAtTime(vol, t);
+        gain.gain.exponentialRampToValueAtTime(.001, t + dur);
+        osc.connect(gain); gain.connect(ac.destination);
+        osc.start(t); osc.stop(t + dur + .02);
+      } catch (_) {}
+    }
+    return {
+      unlock: ensure,
+      get muted() { return muted; },
+      toggle() { muted = !muted; return muted; },
+      tick() { tone(560, 700, .08, 'sine', .08); },
+      win() { tone(660, 1050, .3, 'triangle', .13); }
+    };
+  })();
+  function syncSoundButton() {
+    const btn = document.getElementById('soundBtn');
+    btn.textContent = sfx.muted ? '🔇' : '🔊';
+    btn.setAttribute('aria-pressed', String(sfx.muted));
+    btn.setAttribute('aria-label', sfx.muted ? '开启声音' : '静音');
+  }
+
+  const state = { count: loadCount() };
+  let toastTimer = null;
+  function showToast(text) {
+    const el = document.getElementById('toast');
+    el.textContent = text;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 1900);
+  }
+
+  function render() {
+    const done = state.count >= CFG.goal;
+    app.dataset.state = done ? 'done' : 'active';
+    countEl.textContent = String(state.count);
+    ring.style.setProperty('--p', String(Math.min(100, Math.round(state.count / CFG.goal * 100))));
+    document.getElementById('barFill').style.width = Math.min(100, state.count / CFG.goal * 100) + '%';
+    doneCard.classList.toggle('hidden', !done);
+    messageEl.hidden = done;
+    if (done) messageEl.textContent = '';
+    else if (state.count === 0) messageEl.textContent = '还没有记录，点一下开始吧。';
+    else {
+      const left = CFG.goal - state.count;
+      messageEl.textContent = left <= Math.max(1, Math.ceil(CFG.goal * .2))
+        ? '就差 ' + left + ' ' + CFG.unit + '啦，再加把劲！'
+        : '已经记录 ' + state.count + ' ' + CFG.unit + '，按自己的节奏来。';
+    }
+  }
+
+  function celebrate() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const marks = ['✨', '⭐', '🎉', CFG.emoji];
+    for (let i = 0; i < 16; i++) {
+      const el = document.createElement('span');
+      el.className = 'confetti';
+      el.textContent = marks[i % marks.length];
+      el.style.left = (5 + Math.random() * 85) + 'vw';
+      el.style.top = (-8 + Math.random() * 16) + 'vh';
+      el.style.animationDelay = (Math.random() * .35) + 's';
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 2000);
+    }
+  }
+
+  function change(direction) {
+    const before = state.count;
+    const next = clamp(state.count + direction * CFG.step, 0, 9999);
+    if (next === before) {
+      showToast(direction < 0 ? '已经是最少啦。' : '已经到上限啦。');
+      return;
+    }
+    state.count = next;
+    saveCount();
+    render();
+    sfx.unlock();
+    if (before < CFG.goal && state.count >= CFG.goal) {
+      sfx.win();
+      celebrate();
+      showToast(CFG.doneTitle);
+    } else {
+      sfx.tick();
+    }
+  }
+
+  document.getElementById('plusBtn').addEventListener('click', () => change(1));
+  document.getElementById('minusBtn').addEventListener('click', () => change(-1));
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    state.count = 0;
+    saveCount();
+    render();
+    showToast('已重置，今天重新开始。');
+    sfx.tick();
+  });
+  document.getElementById('soundBtn').addEventListener('click', e => {
+    sfx.toggle();
+    syncSoundButton();
+    if (!sfx.muted) { sfx.unlock(); sfx.tick(); }
+  });
+
+  function init() {
+    setVars();
+    document.title = CFG.title;
+    document.getElementById('eyebrow').textContent = CFG.eyebrow;
+    document.getElementById('title').textContent = CFG.title;
+    document.getElementById('subtitle').textContent = CFG.subtitle;
+    document.getElementById('emoji').textContent = CFG.emoji;
+    document.getElementById('goal').textContent = String(CFG.goal);
+    document.getElementById('unit').textContent = CFG.unit;
+    document.getElementById('goalLine').textContent = '今天的目标：' + CFG.goal + ' ' + CFG.unit;
+    document.getElementById('plusBtn').textContent = '+' + CFG.step + ' ' + CFG.unit;
+    document.getElementById('minusBtn').textContent = '−' + CFG.step + ' ' + CFG.unit;
+    document.getElementById('doneTitle').textContent = CFG.doneTitle;
+    document.getElementById('doneText').textContent = CFG.doneText;
+    syncSoundButton();
+    const d = new Date();
+    document.getElementById('dateText').textContent = d.getFullYear() + ' 年 ' + (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日 · 今日记录';
+    render();
+  }
+
+  window.__SKILL_APP__ = {
+    kind: 'project-checkin',
+    snapshot() {
+      return {
+        state: app.dataset.state, count: state.count, goal: CFG.goal, step: CFG.step,
+        storageKey, muted: sfx.muted, defaultMuted: CFG.defaultMuted
+      };
+    }
+  };
+
+  init();
+})();
+</script>
+</body>
+</html>

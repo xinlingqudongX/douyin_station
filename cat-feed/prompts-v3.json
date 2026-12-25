@@ -1,0 +1,45 @@
+{
+  "base": "2D flat vector cartoon sticker illustration, one single chubby orange tabby cat with darker orange stripes, round big head, short legs, wearing aviator-style smart glasses with teardrop shaped lenses, a double bridge and a thick dark brow bar that sweeps upward on the outer right side, the lenses are fully opaque black LED matrix display screens showing chunky pure pixel-block icons glowing in cyan and pink that fill only about half of each lens, no real eyes visible behind the lenses, cyberpunk sci-fi heads-up-display style, soft pastel palette, clean solid pure white background, no text, no watermark, no shadow, full body centered, kawaii style, simple clean shapes",
+  "items": [
+    {
+      "id": "01-idle",
+      "action": "standing upright, both front paws down at the sides, calm smile, tail curled around the body, the lens screens show two calm pixel-block square eyes"
+    },
+    {
+      "id": "02-blink",
+      "action": "standing upright on two legs, both front paws down in front of the body resting on the ground, calm smile, tail curled around the feet, the lens screens show two pixel block chevron shapes like a happy blink"
+    },
+    {
+      "id": "03-beg",
+      "action": "standing on hind legs, both front paws raised together in a pleading gesture, the lens screens show two pixel-block star icons, mouth open in a small meow"
+    },
+    {
+      "id": "04-hungry",
+      "action": "sitting down, looking at an empty food bowl in front of it, mouth wide open meowing loudly, one front paw lifted and pointing at the bowl, the lens screens show two pixel-block teary eyes"
+    },
+    {
+      "id": "05-eat",
+      "action": "head down eating dry cat food from a red food bowl, the lens screens show two pixel-block closed arc icons, tail wagging, crumbs around the bowl"
+    },
+    {
+      "id": "06-happy",
+      "action": "standing upright, big open smile, the lens screens show two pixel-block smiling arc icons, tail up and curved, two small floating hearts beside the head, joyful"
+    },
+    {
+      "id": "07-angry",
+      "action": "standing upright, both arms crossed over the chest, puffed cheeks, the lens screens show two pixel-block angry slanted brow icons, tail flicked, annoyed grumpy expression"
+    },
+    {
+      "id": "08-sleepy",
+      "action": "lying down curled up, the lens screens show two pixel-block horizontal line icons, a small round sleep bubble above the head, tail wrapped around the body, tired"
+    },
+    {
+      "id": "09-surprise",
+      "action": "surprised, mouth in a small O shape, ears perked up, both front paws raised in shock, the lens screens show two pixel-block hollow square icons"
+    },
+    {
+      "id": "10-love",
+      "action": "blushing cheeks, both front paws on the cheeks, the lens screens show two pixel-block heart icons, happy sigh"
+    }
+  ]
+}

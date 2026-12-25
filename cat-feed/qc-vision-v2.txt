@@ -1,0 +1,34 @@
+The user is asking for a detailed description of each tile in a 5x2 contact sheet of game sprite frames. Each tile has a frame ID. What needs to be described:
+1. What the animal looks like
+2. Whether it's wearing glasses
+3. Whether the eyes are glowing
+4. Pose or expression
+5. Whether the tile contains text, watermark, extra limbs, distorted face, or broken silhouette
+
+Let me carefully examine each tile.
+
+Tile 01-idle: Orange tabby cat, standing upright on two legs, tail curled on the ground. Wearing round glasses with glowing eyes—left eye teal/cyan glow, right eye magenta/pink glow. Both eyes glow. Pose: standing upright, arms at sides, neutral-ish expression with a small smile (mouth is a small "w" or smile). No text within the tile other than the label "01-idle" in the corner (that's the frame ID label, part of the contact sheet). No extra limbs, no distorted face, no broken silhouette.
+
+Wait, the instruction says "list defects per tile id." The label in the corner is the frame ID label, which is part of the contact sheet, not part of the sprite. Should I mention it? The question asks "whether any tile contains text, watermark"—the frame ID label is text on the tile. I should note that each tile contains a small frame ID label in the upper-left corner (that's the contact sheet annotation). But as for defects, the label isn't a defect of the sprite itself. Let me note it as present but not a defect.
+
+Let me carefully describe each tile:
+
+01-idle: Orange tabby cat with darker orange stripes, standing bipedally, tail curled around the feet on the left side. Wearing round black-rimmed glasses; left lens glows teal/cyan with a spiral pattern, right lens glows magenta/pink with a spiral pattern. Eyes glow. Expression: content small smile (cat mouth "3" or smile). Arms at sides. No extra limbs. Silhouette intact. No watermark.
+
+02-blink: Orange tabby cat sitting/standing on all fours? Let me look: sitting with front paws on the ground, tail raised on the right side. Wearing round dark glasses with glowing eyes—both lenses glow with teal and magenta sparkles. Expression: eyes closed? Actually "blink"—the mouth is open in a small "o" shape (surprised/blinking?). The glasses cover the eyes; the glow shows sparkles. Pose: sitting, head tilted slightly, tail up. No extra limbs. Silhouette fine.
+
+03-beg: Orange tabby cat standing upright, both front paws raised together in a begging pose (paws together in front of chest). Wearing round glasses with star-shaped glowing eyes (white/blue stars on dark background). Mouth open in a happy "o" shape. Tail raised on the right side. No extra limbs. Silhouette intact.
+
+04-hungry: Orange tabby cat sitting, one front paw raised toward a pink food bowl on the ground. Wearing round glasses with glowing teal and magenta eyes (sparkle/gradient glow). Mouth wide open (excited/hungry expression). Tail on the right side. Bowl present. No extra limbs. Silhouette intact.
+
+05-eat: Orange tabby cat crouching/sitting beside a red food bowl with kibble, head tilted down toward the bowl. Wearing round glasses with glowing teal/magenta eyes. Expression: closed happy mouth (small smile). Tail raised on the right. No extra limbs. Silhouette intact.
+
+06-happy: Orange tabby cat sitting upright, tail raised on the right side, mouth open in a happy laugh, whiskers present. Wearing round glasses with glowing teal and magenta eyes (spiral pattern). Two hearts floating on the right side (pink and blue). No extra limbs. Silhouette intact.
+
+07-angry: Orange tabby cat standing upright with arms crossed. Wearing sunglasses (dark lenses, no glow? Let me check: the lenses are dark teal/magenta with angular angry eye shapes drawn on them). The eyes appear to glow? The lenses show glowing teal and magenta angular shapes (angry eyebrows/eyes). Hmm, description: black sunglasses with glowing teal left lens and magenta right lens, with angry eye shapes inside. Expression: angry frown, eyebrows angled. Tail on the left side. No extra limbs. Silhouette intact.
+
+08-sleepy: Chubby orange tabby cat lying down/curled up, tail wrapped around the body. Wearing round glasses with glowing teal and magenta eyes (spiral/dizzy pattern). Above the head, a small bubble with a Zzz? Actually a small circle with a swirl inside (a dizzy bubble or sleep bubble). Mouth is a small smile. Pose: lying down, paws tucked. No extra limbs. Silhouette intact.
+
+09-surprise: Orange tabby cat standing upright, both arms raised, mouth open in surprise. Wearing large round goggles/glasses with a strap; left lens glows blue/cyan, right lens glows magenta/purple. Sparkles around the glasses. A collar or necklace with a blue gem? There's a band around the neck with a blue circle (could be a collar with a bell/gem, or part of the goggles strap). Expression: surprised open mouth. Tail on the left side. No extra limbs. Silhouette intact.
+
+10-love: Orange tabby cat standing upright, both front paws raised near the chest (like a hugging gesture). Wearing round

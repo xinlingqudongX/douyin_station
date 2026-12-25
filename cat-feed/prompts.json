@@ -1,0 +1,45 @@
+{
+  "base": "2D flat vector cartoon sticker illustration, one single chubby orange tabby cat with darker orange stripes, round big head, short legs, wearing round black-framed glasses, cyberpunk sci-fi glowing cyan eyes with a faint digital circuit pattern, soft pastel palette, clean solid pure white background, no text, no watermark, no shadow, full body centered, kawaii style, simple clean shapes",
+  "items": [
+    {
+      "id": "01-idle",
+      "action": "standing upright, both front paws down at the sides, calm gentle smile, tail curled around the body, looking straight at the viewer"
+    },
+    {
+      "id": "02-blink",
+      "action": "standing upright, eyes closed in a happy blink, small open smile, tail up, cheerful"
+    },
+    {
+      "id": "03-beg",
+      "action": "standing on hind legs, both front paws raised together in a pleading gesture, big sparkling eyes behind the glasses, mouth open in a small meow, begging for food"
+    },
+    {
+      "id": "04-hungry",
+      "action": "sitting down, looking at an empty food bowl in front of it, mouth wide open meowing loudly, one front paw lifted and pointing at the bowl, desperate hungry expression"
+    },
+    {
+      "id": "05-eat",
+      "action": "head down eating dry cat food from a red food bowl, eyes closed with satisfaction, tail wagging, crumbs around the bowl"
+    },
+    {
+      "id": "06-happy",
+      "action": "standing upright, eyes squinted into happy crescents, big open smile, tail up and curved, two small floating hearts beside the head, joyful"
+    },
+    {
+      "id": "07-angry",
+      "action": "standing upright, angry frowning eyebrows, both arms crossed over the chest, puffed cheeks, tail flicked, annoyed grumpy expression"
+    },
+    {
+      "id": "08-sleepy",
+      "action": "lying down curled up, eyes half closed and droopy, sleepy yawn, tail wrapped around the body, a small Zzz bubble, tired"
+    },
+    {
+      "id": "09-surprise",
+      "action": "surprised, eyes wide open behind the glasses, mouth in a small O shape, ears perked up, both front paws raised in shock"
+    },
+    {
+      "id": "10-love",
+      "action": "in love, heart shaped pupils glowing behind the glasses, blushing cheeks, both front paws on the cheeks, happy sigh"
+    }
+  ]
+}

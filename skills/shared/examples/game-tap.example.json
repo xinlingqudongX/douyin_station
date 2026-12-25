@@ -1,0 +1,23 @@
+{
+  "title": "喵喵点点乐",
+  "subtitle": "30 秒内点中冒出来的小猫，别让它们溜走。",
+  "targetEmoji": "🐱",
+  "targetName": "小猫",
+  "startLabel": "开始游戏",
+  "restartLabel": "再来一局",
+  "duration": 30,
+  "missLimit": 5,
+  "pointsPerHit": 10,
+  "maxTargets": 3,
+  "targetLife": 1.8,
+  "spawnInterval": 0.55,
+  "defaultMuted": false,
+  "palette": {
+    "bg": "#FFF4E6",
+    "surface": "#FFFFFF",
+    "ink": "#3B2A20",
+    "muted": "#7A6657",
+    "accent": "#C2410C",
+    "soft": "#FFE3CC"
+  }
+}

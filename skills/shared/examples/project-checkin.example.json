@@ -1,0 +1,20 @@
+{
+  "eyebrow": "今日打卡",
+  "title": "今天喝够水了吗？",
+  "subtitle": "每喝一杯点一下，轻轻松松喝够水。",
+  "emoji": "💧",
+  "unit": "杯",
+  "goal": 8,
+  "step": 1,
+  "doneTitle": "今天达标啦！",
+  "doneText": "给自己一点掌声，明天继续保持。",
+  "defaultMuted": false,
+  "palette": {
+    "bg": "#EEF6FF",
+    "surface": "#FFFFFF",
+    "ink": "#10233F",
+    "muted": "#5B6B82",
+    "accent": "#1D4ED8",
+    "soft": "#D9EBFF"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true,
+    "allowJs": true,
+    "checkJs": false,
+    "skipLibCheck": true,
+    "lib": ["ES2020", "DOM"],
+    "types": []
+  },
+  "include": ["main.ts", "game.ts", "audio.ts", "types.ts", "pokemon.ts", "scenes/**/*.ts", ".dy/dy.d.ts"],
+  "exclude": [".douyin-interact-bridge-cli", "node_modules", "tools"]
+}

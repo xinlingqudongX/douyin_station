@@ -1,0 +1,152 @@
+{
+  "file": "D:\\project\\douyin_station\\cat-feed\\index.html",
+  "ok": true,
+  "checks": [
+    {
+      "name": "手机竖屏无横向溢出",
+      "ok": true,
+      "detail": 390
+    },
+    {
+      "name": "页面含 canvas",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "初始处于 ready",
+      "ok": true,
+      "detail": "ready"
+    },
+    {
+      "name": "开始按钮可见",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "开始按钮高度 >= 48",
+      "ok": true,
+      "detail": 50
+    },
+    {
+      "name": "点击开始进入 playing",
+      "ok": true,
+      "detail": "playing"
+    },
+    {
+      "name": "开始后猫粮为 8",
+      "ok": true,
+      "detail": 8
+    },
+    {
+      "name": "自动切换表情至少 2 种",
+      "ok": true,
+      "detail": [
+        "idle",
+        "blink",
+        "happy",
+        "beg",
+        "hungry"
+      ]
+    },
+    {
+      "name": "投喂 8 次后进入 over",
+      "ok": true,
+      "detail": "over"
+    },
+    {
+      "name": "投喂次数为 8",
+      "ok": true,
+      "detail": 8
+    },
+    {
+      "name": "结算卡片可见",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "再来一局回到 playing",
+      "ok": true,
+      "detail": "playing"
+    },
+    {
+      "name": "重开后猫粮恢复 8",
+      "ok": true,
+      "detail": 8
+    },
+    {
+      "name": "重开后投喂次数归零",
+      "ok": true,
+      "detail": 0
+    },
+    {
+      "name": "逗猫后表情变化",
+      "ok": true,
+      "detail": "happy"
+    },
+    {
+      "name": "窄屏 320×568 无横向溢出",
+      "ok": true,
+      "detail": 320
+    },
+    {
+      "name": "桌面宽屏无横向溢出",
+      "ok": true,
+      "detail": 1280
+    },
+    {
+      "name": "全程无 console.error",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "全程无未捕获异常",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "console_errors": [],
+  "page_errors": [],
+  "viewports": {
+    "mobile_390x844": {
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "scrollWidth": 390,
+      "scrollHeight": 844,
+      "horizontal_overflow": false,
+      "has_canvas": true,
+      "button_count": 5
+    },
+    "narrow_320x568": {
+      "innerWidth": 320,
+      "innerHeight": 568,
+      "scrollWidth": 320,
+      "scrollHeight": 568,
+      "horizontal_overflow": false,
+      "has_canvas": true,
+      "button_count": 5
+    },
+    "desktop_1280x720": {
+      "innerWidth": 1280,
+      "innerHeight": 720,
+      "scrollWidth": 1280,
+      "scrollHeight": 720,
+      "horizontal_overflow": false,
+      "has_canvas": true,
+      "button_count": 5
+    }
+  },
+  "screenshots": [
+    "D:\\project\\douyin_station\\cat-feed\\shots\\index-1-ready.png",
+    "D:\\project\\douyin_station\\cat-feed\\shots\\index-2-over.png",
+    "D:\\project\\douyin_station\\cat-feed\\shots\\index-3-playing.png",
+    "D:\\project\\douyin_station\\cat-feed\\shots\\index-4-narrow.png",
+    "D:\\project\\douyin_station\\cat-feed\\shots\\index-5-desktop.png"
+  ],
+  "moods_seen": [
+    "idle",
+    "blink",
+    "happy",
+    "beg",
+    "hungry"
+  ]
+}

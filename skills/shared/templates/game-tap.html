@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>点点乐</title>
+<style>
+  :root {
+    --bg: #fff4e6; --surface: #ffffff; --ink: #3b2a20; --muted: #7a6657;
+    --accent: #c2410c; --soft: #ffe3cc; --onAccent: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+  body {
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 22%, var(--soft), var(--bg) 68%);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .stage {
+    position: relative; overflow: hidden; flex: none;
+    width: min(100vw, 480px, calc(100dvh * 390 / 690));
+    aspect-ratio: 390 / 690; max-height: 100dvh;
+    background: var(--bg); border-radius: 24px;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, .16);
+    touch-action: none; user-select: none;
+  }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .hud {
+    position: absolute; z-index: 5; left: 12px; right: 12px;
+    top: max(12px, env(safe-area-inset-top));
+    display: flex; align-items: center; gap: 6px; pointer-events: none;
+    font-size: 12px;
+  }
+  .chip {
+    display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap;
+    padding: 7px 10px; border-radius: 999px; color: var(--muted);
+    background: var(--surface); border: 1px solid rgba(0, 0, 0, .08);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, .06);
+  }
+  .chip b { font-size: 17px; color: var(--ink); }
+  .icon-btn {
+    margin-left: auto; width: 48px; height: 48px; flex: none;
+    border: 1px solid rgba(0, 0, 0, .08); border-radius: 16px;
+    background: var(--surface); color: var(--ink); font-size: 21px;
+    cursor: pointer; pointer-events: auto; touch-action: manipulation;
+  }
+  .overlay {
+    position: absolute; inset: 0; z-index: 10; display: flex;
+    flex-direction: column; align-items: center; justify-content: center;
+    padding: max(28px, env(safe-area-inset-top)) 28px max(28px, env(safe-area-inset-bottom));
+    text-align: center;
+    background: radial-gradient(circle at 50% 36%, var(--soft), var(--bg) 72%);
+  }
+  .overlay.hidden { display: none; }
+  .hero {
+    display: grid; place-items: center; width: 112px; height: 112px;
+    margin-bottom: 14px; border-radius: 36px; background: var(--surface);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, .10); font-size: 60px; line-height: 1;
+  }
+  .overlay h1 { margin: 0 0 10px; font-size: clamp(28px, 8vw, 36px); line-height: 1.18; letter-spacing: .5px; }
+  .overlay p { margin: 0; max-width: 300px; color: var(--muted); font-size: 15px; line-height: 1.65; }
+  .rules { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 18px 0 24px; }
+  .rule { padding: 7px 11px; border-radius: 999px; background: var(--surface); color: var(--ink); font-size: 13px; border: 1px solid rgba(0, 0, 0, .07); }
+  .primary {
+    min-height: 56px; padding: 0 36px; border: 0; border-radius: 999px;
+    background: var(--accent); color: var(--onAccent);
+    font: inherit; font-size: 19px; font-weight: 800; letter-spacing: 1px;
+    cursor: pointer; touch-action: manipulation;
+    box-shadow: 0 12px 26px rgba(0, 0, 0, .16);
+    transition: transform .08s ease;
+  }
+  .primary:active { transform: scale(.96); }
+  button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  .final-score { margin: 4px 0 2px; font-size: 72px; line-height: 1.05; font-weight: 900; color: var(--accent); letter-spacing: -2px; }
+  .final-score small { margin-left: 4px; font-size: 18px; color: var(--muted); font-weight: 600; letter-spacing: 0; }
+  #endTitle { margin: 0 0 8px; font-size: 28px; }
+  #endNote { margin: 2px 0 12px; }
+  #bestText { margin-bottom: 24px; font-size: 13px; }
+  #muteBtn[aria-pressed="true"] { opacity: .65; }
+  @media (max-width: 480px) { .stage { border-radius: 0; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body data-phase="ready">
+<main class="stage" id="stage" aria-label="反应点击小游戏">
+  <canvas id="game" aria-label="游戏画面"></canvas>
+  <div class="hud">
+    <span class="chip">得分 <b id="score">0</b></span>
+    <span class="chip">漏掉 <b id="misses">0</b><span>/<span id="missLimit">5</span></span></span>
+    <span class="chip">时间 <b id="time">30</b>s</span>
+    <button class="icon-btn" id="muteBtn" type="button" aria-label="静音" aria-pressed="false">🔊</button>
+  </div>
+
+  <section class="overlay" id="readyScreen" aria-labelledby="title">
+    <div class="hero" id="heroEmoji" aria-hidden="true">🐱</div>
+    <h1 id="title">点点乐</h1>
+    <p id="subtitle">点中冒出来的目标，看看你能拿多少分。</p>
+    <div class="rules">
+      <span class="rule" id="ruleTime">时间 30 秒</span>
+      <span class="rule" id="ruleScore">点中 +10 分</span>
+      <span class="rule" id="ruleMiss">漏掉 5 个结束</span>
+    </div>
+    <button class="primary" id="startBtn" type="button">开始游戏</button>
+  </section>
+
+  <section class="overlay hidden" id="overScreen" aria-labelledby="endTitle">
+    <h2 id="endTitle">时间到！</h2>
+    <div class="final-score"><span id="finalScore">0</span><small>分</small></div>
+    <p id="endNote">再试一次，会更快。</p>
+    <p id="bestText">最高分 0</p>
+    <button class="primary" id="restartBtn" type="button">再来一局</button>
+  </section>
+</main>
+
+<script>
+'use strict';
+(() => {
+  const CFG = __APP_CONFIG_JSON__;
+  const W = 390, H = 690;
+  const COL = CFG.palette;
+  const stage = document.getElementById('stage');
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const scoreEl = document.getElementById('score');
+  const missesEl = document.getElementById('misses');
+  const timeEl = document.getElementById('time');
+  const readyEl = document.getElementById('readyScreen');
+  const overEl = document.getElementById('overScreen');
+
+  function setVars() {
+    const root = document.documentElement.style;
+    root.setProperty('--bg', COL.bg);
+    root.setProperty('--surface', COL.surface);
+    root.setProperty('--ink', COL.ink);
+    root.setProperty('--muted', COL.muted);
+    root.setProperty('--accent', COL.accent);
+    root.setProperty('--soft', COL.soft);
+    root.setProperty('--onAccent', readableOn(COL.accent));
+  }
+  function luminance(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    const rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => {
+      v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4);
+    });
+    return .2126 * rgb[0] + .7152 * rgb[1] + .0722 * rgb[2];
+  }
+  function readableOn(hex) { return luminance(hex) > .179 ? '#1d1a17' : '#ffffff'; }
+
+  function $(id) { return document.getElementById(id); }
+  function loadBest() {
+    try {
+      const v = Number(localStorage.getItem('skill-tap-best:' + CFG.storageKey));
+      return Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
+    } catch (_) { return 0; }
+  }
+  function saveBest(v) {
+    try { localStorage.setItem('skill-tap-best:' + CFG.storageKey, String(v)); } catch (_) {}
+  }
+
+  const sfx = (() => {
+    let ac = null, muted = !!CFG.defaultMuted;
+    function ensure() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!ac) ac = new AC();
+        if (ac.state === 'suspended') ac.resume();
+      } catch (_) {}
+    }
+    function tone(from, to, dur, type, vol) {
+      if (muted) return;
+      ensure();
+      if (!ac) return;
+      try {
+        const t = ac.currentTime;
+        const osc = ac.createOscillator(), gain = ac.createGain();
+        osc.type = type; osc.frequency.setValueAtTime(from, t);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(40, to), t + dur);
+        gain.gain.setValueAtTime(vol, t);
+        gain.gain.exponentialRampToValueAtTime(.001, t + dur);
+        osc.connect(gain); gain.connect(ac.destination);
+        osc.start(t); osc.stop(t + dur + .02);
+      } catch (_) {}
+    }
+    return {
+      unlock: ensure,
+      get muted() { return muted; },
+      toggle() { muted = !muted; return muted; },
+      hit() { tone(700, 1200, .09, 'triangle', .12); },
+      miss() { tone(240, 130, .16, 'sine', .08); },
+      end() { tone(520, 180, .32, 'triangle', .12); },
+      tick() { tone(660, 760, .07, 'sine', .08); }
+    };
+  })();
+  function syncMuteButton() {
+    const btn = $('muteBtn');
+    btn.textContent = sfx.muted ? '🔇' : '🔊';
+    btn.setAttribute('aria-pressed', String(sfx.muted));
+    btn.setAttribute('aria-label', sfx.muted ? '开启声音' : '静音');
+  }
+
+  let best = loadBest();
+  const state = {
+    phase: 'ready', score: 0, misses: 0, timeLeft: CFG.duration,
+    targets: [], particles: [], floats: [], spawnIn: 0, shake: 0
+  };
+  let lastTime = performance.now();
+
+  function resize() {
+    const rect = stage.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(1, Math.round(rect.width * dpr));
+    canvas.height = Math.max(1, Math.round(rect.height * dpr));
+  }
+  window.addEventListener('resize', resize);
+
+  function updateHud() {
+    scoreEl.textContent = String(state.score);
+    missesEl.textContent = String(state.misses);
+    timeEl.textContent = String(Math.max(0, Math.ceil(state.timeLeft)));
+  }
+
+  function resetState() {
+    state.score = 0; state.misses = 0; state.timeLeft = CFG.duration;
+    state.targets = []; state.particles = []; state.floats = [];
+    state.spawnIn = 0; state.shake = 0;
+    lastTime = performance.now();
+    updateHud();
+  }
+
+  function setPhase(phase) {
+    state.phase = phase;
+    document.body.dataset.phase = phase;
+  }
+
+  function showReady() {
+    resetState();
+    setPhase('ready');
+    readyEl.classList.remove('hidden');
+    overEl.classList.add('hidden');
+  }
+
+  function startGame() {
+    resetState();
+    setPhase('playing');
+    readyEl.classList.add('hidden');
+    overEl.classList.add('hidden');
+    sfx.unlock();
+    sfx.tick();
+  }
+
+  function endGame(reason) {
+    if (state.phase !== 'playing') return;
+    setPhase('over');
+    if (state.score > best) { best = state.score; saveBest(best); }
+    $('endTitle').textContent = reason === 'miss' ? '漏掉太多啦' : '时间到！';
+    $('finalScore').textContent = String(state.score);
+    $('endNote').textContent = state.score >= CFG.pointsPerHit * 8
+      ? '反应真快，再来挑战更高分！'
+      : state.score >= CFG.pointsPerHit * 3
+        ? '手感不错，再快一点就更厉害了。'
+        : '别着急，再来一局会更顺手。';
+    $('bestText').textContent = '最高分 ' + best;
+    overEl.classList.remove('hidden');
+    sfx.end();
+  }
+
+  function spawnTarget() {
+    const r = 39 + Math.random() * 6;
+    let x = 0, y = 0, placed = false;
+    for (let k = 0; k < 18; k++) {
+      x = r + 16 + Math.random() * (W - 2 * r - 32);
+      y = 126 + r + Math.random() * (H - 126 - 86 - 2 * r);
+      if (state.targets.every(t => Math.hypot(t.x - x, t.y - y) > t.r + r + 10)) {
+        placed = true; break;
+      }
+    }
+    if (!placed) return false;
+    state.targets.push({ x, y, r, age: 0, life: CFG.targetLife, seed: Math.random() * 6.28 });
+    return true;
+  }
+
+  function burst(x, y) {
+    for (let i = 0; i < 12; i++) {
+      const a = Math.random() * Math.PI * 2, v = 70 + Math.random() * 150;
+      state.particles.push({
+        x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v,
+        life: .45 + Math.random() * .3, maxLife: .75,
+        r: 2 + Math.random() * 3, color: i % 2 ? COL.accent : COL.soft
+      });
+    }
+  }
+
+  function update(dt) {
+    for (const p of state.particles) {
+      p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      p.vx *= Math.exp(-3 * dt); p.vy = p.vy * Math.exp(-3 * dt) + 120 * dt;
+    }
+    state.particles = state.particles.filter(p => p.life > 0);
+    for (const f of state.floats) { f.life -= dt; f.y -= 46 * dt; }
+    state.floats = state.floats.filter(f => f.life > 0);
+    state.shake = Math.max(0, state.shake - dt);
+    if (state.phase !== 'playing') return;
+
+    state.timeLeft -= dt;
+    if (state.timeLeft <= 0) {
+      state.timeLeft = 0; updateHud(); endGame('time'); return;
+    }
+
+    state.spawnIn -= dt;
+    if (state.spawnIn <= 0) {
+      if (state.targets.length < CFG.maxTargets) {
+        state.spawnIn = spawnTarget() ? CFG.spawnInterval : .12;
+      } else state.spawnIn = .12;
+    }
+
+    let expired = 0;
+    for (const t of state.targets) t.age += dt;
+    for (let i = state.targets.length - 1; i >= 0; i--) {
+      const t = state.targets[i];
+      if (t.age >= t.life) {
+        state.targets.splice(i, 1); expired++;
+        state.floats.push({ x: t.x, y: t.y - 12, text: '漏掉', life: .8, color: COL.muted });
+      }
+    }
+    if (expired > 0) {
+      state.misses += expired;
+      sfx.miss();
+      updateHud();
+      if (state.misses >= CFG.missLimit) { endGame('miss'); return; }
+    }
+    updateHud();
+  }
+
+  function drawTarget(t) {
+    const left = Math.max(0, t.life - t.age);
+    const pulse = 1 + Math.sin(t.age * 11 + t.seed) * .035;
+    ctx.save();
+    ctx.translate(t.x, t.y);
+    ctx.scale(pulse, pulse);
+    ctx.beginPath(); ctx.arc(0, 0, t.r, 0, Math.PI * 2);
+    ctx.fillStyle = COL.surface;
+    ctx.shadowColor = 'rgba(0,0,0,.18)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 6;
+    ctx.fill();
+    ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    ctx.lineWidth = 4; ctx.strokeStyle = COL.accent; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, t.r + 8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (left / t.life));
+    ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.strokeStyle = COL.accent; ctx.stroke();
+    ctx.font = Math.round(t.r * 1.35) + 'px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(CFG.targetEmoji, 0, 3);
+    ctx.restore();
+  }
+
+  function render() {
+    ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, COL.soft); g.addColorStop(1, COL.bg);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+    ctx.save();
+    if (state.shake > 0) {
+      const k = state.shake / .18;
+      ctx.translate((Math.random() - .5) * 10 * k, (Math.random() - .5) * 8 * k);
+    }
+    for (const t of state.targets) drawTarget(t);
+    for (const p of state.particles) {
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(1, p.r * p.life / p.maxLife), 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    for (const f of state.floats) {
+      ctx.globalAlpha = Math.max(0, f.life / .8);
+      ctx.fillStyle = f.color; ctx.font = '700 16px system-ui, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(f.text, f.x, f.y);
+    }
+    ctx.globalAlpha = 1;
+    if (state.phase === 'playing') {
+      ctx.fillStyle = COL.muted; ctx.font = '600 13px system-ui, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('点中 ' + CFG.targetName + ' +' + CFG.pointsPerHit + ' 分', W / 2, H - 28);
+    }
+    ctx.restore();
+  }
+
+  function loop(now) {
+    const dt = Math.min(.05, Math.max(.001, (now - lastTime) / 1000));
+    lastTime = now;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    if (state.phase !== 'playing') return;
+    e.preventDefault(); sfx.unlock();
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const x = (e.clientX - rect.left) / rect.width * W;
+    const y = (e.clientY - rect.top) / rect.height * H;
+    for (let i = state.targets.length - 1; i >= 0; i--) {
+      const t = state.targets[i];
+      if (Math.hypot(x - t.x, y - t.y) <= t.r * 1.12) {
+        state.targets.splice(i, 1);
+        state.score += CFG.pointsPerHit;
+        state.shake = .18;
+        state.floats.push({ x: t.x, y: t.y - 8, text: '+' + CFG.pointsPerHit, life: .8, color: COL.accent });
+        burst(t.x, t.y);
+        sfx.hit(); updateHud(); break;
+      }
+    }
+  });
+
+  $('startBtn').addEventListener('click', startGame);
+  $('restartBtn').addEventListener('click', startGame);
+  $('muteBtn').addEventListener('click', e => {
+    e.stopPropagation();
+    const muted = sfx.toggle();
+    syncMuteButton();
+    if (!muted) { sfx.unlock(); sfx.tick(); }
+  });
+
+  function init() {
+    setVars();
+    document.title = CFG.title;
+    $('title').textContent = CFG.title;
+    $('subtitle').textContent = CFG.subtitle;
+    $('heroEmoji').textContent = CFG.targetEmoji;
+    $('ruleTime').textContent = '时间 ' + CFG.duration + ' 秒';
+    $('ruleScore').textContent = '点中 +' + CFG.pointsPerHit + ' 分';
+    $('ruleMiss').textContent = '漏掉 ' + CFG.missLimit + ' 个结束';
+    $('missLimit').textContent = String(CFG.missLimit);
+    $('startBtn').textContent = CFG.startLabel;
+    $('restartBtn').textContent = CFG.restartLabel;
+    syncMuteButton();
+    resize();
+    showReady();
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  window.__SKILL_APP__ = {
+    kind: 'game-tap',
+    snapshot() {
+      return {
+        phase: state.phase, score: state.score, misses: state.misses,
+        timeLeft: state.timeLeft, best, muted: sfx.muted, defaultMuted: CFG.defaultMuted,
+        logicWidth: W, logicHeight: H,
+        targets: state.targets.map(t => ({ x: t.x, y: t.y, r: t.r, age: t.age, life: t.life }))
+      };
+    },
+    setTimeLeft(seconds) {
+      if (state.phase === 'playing') state.timeLeft = Math.max(0, Number(seconds) || 0);
+    }
+  };
+
+  init();
+})();
+</script>
+</body>
+</html>

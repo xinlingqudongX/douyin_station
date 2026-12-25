@@ -1,0 +1,45 @@
+{
+  "base": "2D flat vector cartoon sticker illustration, one single chubby orange tabby cat with darker orange stripes, round big head, short legs, wearing round smart glasses whose lenses are fully opaque glowing LED matrix display screens, the black lenses show expressive glowing digital eye icons in bright cyan and pink, no real eyes visible behind the lenses, cyberpunk sci-fi heads-up-display style, soft pastel palette, clean solid pure white background, no text, no watermark, no shadow, full body centered, kawaii style, simple clean shapes",
+  "items": [
+    {
+      "id": "01-idle",
+      "action": "standing upright, both front paws down at the sides, calm smile, tail curled around the body, the lens screens show two calm round dot eyes"
+    },
+    {
+      "id": "02-blink",
+      "action": "standing upright with both front paws down at the sides and tail up, the lens screens show two upward curved arc eyes like a happy blink, small open smile"
+    },
+    {
+      "id": "03-beg",
+      "action": "standing on hind legs, both front paws raised together in a pleading gesture, the lens screens show two large sparkling star eyes with tiny highlights, mouth open in a small meow"
+    },
+    {
+      "id": "04-hungry",
+      "action": "sitting down, looking at an empty food bowl in front of it, mouth wide open meowing loudly, one front paw lifted and pointing at the bowl, the lens screens show two teary pleading eyes"
+    },
+    {
+      "id": "05-eat",
+      "action": "head down eating dry cat food from a red food bowl, the lens screens show two happy closed arc eyes, tail wagging, crumbs around the bowl"
+    },
+    {
+      "id": "06-happy",
+      "action": "standing upright, big open smile, the lens screens show two big smiling arc eyes, tail up and curved, two small floating hearts beside the head, joyful"
+    },
+    {
+      "id": "07-angry",
+      "action": "standing upright, both arms crossed over the chest, puffed cheeks, the lens screens show two angry slanted eyebrow eyes, tail flicked, annoyed grumpy expression"
+    },
+    {
+      "id": "08-sleepy",
+      "action": "lying down curled up, the lens screens show two sleepy half-closed line eyes, a small round sleep bubble above the head, tail wrapped around the body, tired"
+    },
+    {
+      "id": "09-surprise",
+      "action": "surprised, mouth in a small O shape, ears perked up, both front paws raised in shock, the lens screens show two wide open circle eyes"
+    },
+    {
+      "id": "10-love",
+      "action": "blushing cheeks, both front paws on the cheeks, the lens screens show two glowing heart shapes, happy sigh"
+    }
+  ]
+}

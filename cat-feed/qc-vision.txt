@@ -1,0 +1,31 @@
+The user wants a precise tile-by-tile description of a 5x2 contact sheet of game sprite frames. Each tile has a frame ID. What needs to be described: what the animal looks like, whether it's wearing glasses, whether the eyes are glowing, the pose/expression, and whether the tile contains text, watermark, extra limbs, distorted face, or broken silhouette. Be critical and concrete, and list defects per tile ID.
+
+Let me carefully examine each tile.
+
+Tile 01-idle: An orange tabby cat standing upright, with a tail curving to the right. Wearing round glasses with dark frames and teal/cyan glowing eyes (eyes look bright teal, possibly glowing). Pose: standing, arms at sides, neutral-ish expression, mouth closed (small nose, mouth line). Stripes on head and tail. No text other than the label "01-idle" which is the frame ID label. The label is part of the contact sheet, so it's text but probably frame ID label. The question is "whether any tile contains text, watermark"—the frame ID label is text present in each tile. I should mention that each tile contains its ID label text in the upper-left corner. That's expected. But maybe they mean extra text within the sprite? Let me check each tile for in-sprite text: tile 08-sleepy has a "Zzz" speech bubble—this is text within the sprite. Others: no text. Watermark: none visible.
+
+Extra limbs: check each tile. 01-idle: two arms, two legs, tail—normal. 02-blink: arms at sides, tail on right—normal. 03-beg: both front paws raised to chest—normal. 04-hungry: sitting, one front paw raised—normal. 05-eat: eating from bowl, head down—normal. 06-happy: standing, tail big—normal. 07-angry: arms crossed—normal. 08-sleepy: curled up, tail wrapped around—normal. 09-surprise: both arms raised—normal. 10-love: both front paws raised—normal.
+
+Distorted face: check each tile. 05-eat: glasses seem tilted/slanted on the face—maybe a defect? The glasses appear skewed, one lens lower? Looking closely: in 05-eat, the glasses appear tilted diagonally, possibly a distortion. Also the face is angled downward toward the bowl. Might be intentional pose though. But critical: the glasses in 05-eat look misaligned/tilted relative to the face. Hmm.
+
+Broken silhouette: check outlines. 08-sleepy: the tail wrap looks continuous, silhouette intact. 09-surprise: arms raised, silhouette fine. Let me carefully check each tile for broken lines.
+
+Let me look at each tile in detail based on the image description.
+
+Tile 01-idle: orange tabby cat, standing upright, round black-framed glasses, big teal eyes (glowing? eyes are bright cyan/teal with highlights—could be described as glowing). Expression: neutral/calm, slight smile? Mouth is a small line. Blush? Not visible. Tail curves to the right. Pose: standing, arms at sides, feet visible.
+
+Tile 02-blink: same cat, eyes closed in happy arcs (blinking), glasses still on (frames visible, eyes closed with lashes), mouth open in a smile showing tongue? Expression happy. Arms at sides, tail raised to the right. Eyes not glowing (closed).
+
+Tile 03-beg: cat standing, both front paws raised to chest in a begging pose, mouth open in an "o" shape (surprised/hopeful), eyes wide open teal with glasses. Blush on cheeks. Eyes glowing? Eyes are bright teal with white highlights—could be called glowing.
+
+Tile 04-hungry: cat sitting, mouth wide open (yawning or crying?), one front paw raised toward a food bowl on the ground to the right. Eyes wide teal behind glasses. Expression: eager/whining. Tail behind. Eyes glowing? Bright teal.
+
+Tile 05-eat: cat bending over a red bowl, head down, eating; tail raised with motion lines. Glasses appear tilted/slanted (distortion?). Eyes closed behind glasses (happy eating face). Defect: glasses misaligned/tilted; possibly face angle extreme. Also motion lines near tail.
+
+Tile 06-happy: cat standing, arms at sides, big smile with open mouth showing tongue, eyes closed happy arcs behind glasses, hearts floating on both sides. Tail big and fluffy on right. Eyes not glowing (closed).
+
+Tile 07-angry: cat standing with arms crossed, eyes narrowed slits behind glasses (angry), mouth small frown/grimace, blush? Actually angry expression: narrowed eyes, small mouth. Tail on right. Eyes not glowing.
+
+Tile 08-sleepy: cat curled up lying, tail wrapped around body, eyes half-closed droopy teal behind glasses, mouth small "o" (yawn), "Zzz" text bubble above. Defect check: silhouette—tail wrap looks continuous; but is there a break? The outline of the curled cat seems fine. Possibly the ear outline? Hard to tell. Mention Zzz text as in-sprite text.
+
+Tile 09-surprise: cat standing with both arms raised, mouth open in an "o" surprise, eyes wide teal behind glasses, tail on right. Eyes glowing? Bright teal
