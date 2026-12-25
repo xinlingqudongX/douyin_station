@@ -112,3 +112,28 @@
 **复验**：`typecheck` 通过（shared/egg-stage），`check` ok 0 error 2.54 MB，`preview ... --dpr 1 --evidence egg-stage-evidence/phase2` → startup passed、12/12 步 passed、ready 92ms、errors []。
 
 **门禁 2 状态**：PASS（反馈闭环：命中 ≥3 层反馈、主拍音、音频解锁与静音、UI 微交互均具备）。真机听感（主拍音音量/音色、连击升调是否悦耳）留待实机复验卡。下一步 Phase 3（视觉包装：标题屏动态化、渐变缓存、构图层次）。
+
+---
+
+## 7. Phase 3 视觉包装与端侧适配（已完成，2026-12-25）
+
+**修改锁范围**：`Visual` 层（渲染与构图）。未动 Phase 1 玩法逻辑、Phase 2 手感时序。
+
+| 改动 | 参数 / 位置 | 说明 |
+| :--- | :--- | :--- |
+| 标题屏动态化 | `busy()` 增加 `state === 'ready'`；新增 `game.idleTime`；`tick()` ready 分支 | 待机时：节拍环按 96BPM 演示收拢、蛋仔呼吸起伏（±5 设计单位）、口型 0.85s 切一帧（无声）、机械猫举牌/挥棒帧与摇摆照常；不再首帧后停帧 |
+| 聚光柱渐变缓存 | `beamTexture()` 预渲染 184×260 离屏画布 | 替换每帧 `createLinearGradient`，`check` 的 `perf.canvas2d-per-frame-gradient` 警告已清零 |
+| 暗角 | `vignetteTexture()` 预渲染 360×780 径向渐变 | 舞台层之后、角色之前叠加，压暗四角强化中心构图 |
+| 星空闪烁 | 复用原有 `STARS`（64 颗，之前定义未用） | 每颗按 `sin(now*speed+phase)` 调透明度，0.06–0.58 闪烁 |
+| 地砖透视网格 | `drawStage()` | 地板 13 条透视纵线 + 5 条渐密横线，`rgba(126,251,247,.08)`，低对比给纵深 |
+| 机械猫软影 | `drawCat()` | 脚下 0.3 压扁的椭圆软影（rgba(2,4,16,.42)） |
+| 倒计时秒数只在游戏内显示 | `drawBeatRing()` | ready 演示态不再显示 `0.00s` 这种跳动数字 |
+
+**验证**：
+- `typecheck` 通过（egg-stage），`check` ok 0 error 2.54 MB，**无 per-frame-gradient 警告**
+- 逻辑回归 11/11
+- `preview ... --actions actions-feed.json --dpr 1 --evidence egg-stage-evidence/phase3` → startup passed、12/12 步 passed、ready 93ms、errors []
+- 新增 `actions-ready-anim.json`（只 wait 不点击）：两次 400ms 等待的 `region_change_fraction` 分别为 **0.179 / 0.144** → 证明标题屏待机状态确实在动（此前静止时为 0）
+- 证据：`egg-stage-evidence/phase3.json`、`egg-stage-evidence/phase3-ready.json`、`egg-stage-evidence/phase3/*.png`
+
+**门禁 3 状态**：PASS（动态标题屏、受控色板+景深层次、DPR 与安全区沿用既有实现）。下一步 Phase 4：终检（四态截图、5 次重开、控制台零报错）、更新报告判定、上传真机试听。

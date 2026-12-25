@@ -82,6 +82,7 @@ export const game = {
   left: ROUND,
   progress: 0,
   time: 0, // 本局累计时间（秒）
+  idleTime: 0, // ready 态待机动画时钟（秒）
   beatIndex: 0, // 歌词推进用：已经过的整拍数
   beatPos: 0, // 节拍时钟（单位：拍，可小数）；相位和判定都由它推导
   judgedBeat: -1, // 最近一次命中或错拍结算的拍号
@@ -163,6 +164,7 @@ export function start() {
   game.left = ROUND;
   game.progress = 0;
   game.time = 0;
+  game.idleTime = 0;
   game.beatIndex = 0;
   game.beatPos = 0;
   game.judgedBeat = -1;
@@ -305,6 +307,18 @@ export function tap(profile) {
 }
 
 export function tick(dt, profile) {
+  // ready 态待机动画：节拍环演示收拢 + 口型慢速切换（不出声）
+  if (game.state === 'ready') {
+    game.idleTime += dt;
+    const { period } = currentBeat();
+    game.beatPos = (game.beatPos + dt / period) % 1;
+    game.mouthTimer += dt;
+    if (game.mouthTimer >= egg.mouthInterval) {
+      game.mouthTimer = 0;
+      game.mouthFrame = (game.mouthFrame + 1) % MOUTH_FRAMES.length;
+    }
+  }
+
   // 节拍时钟与倒计时不受顿帧影响：顿帧只冻演出，不冻节拍
   if (game.state === 'play') {
     game.time += dt;
@@ -403,6 +417,7 @@ export function tick(dt, profile) {
 /** 还有动画在跑吗？没有就停掉帧循环，等下一次输入再画。 */
 export function busy() {
   return (
+    game.state === 'ready' ||
     game.state === 'play' ||
     game.effects.length > 0 ||
     game.shake > 0 ||
@@ -477,26 +492,78 @@ export function drawBackground(ctx, canvas) {
   }
 }
 
-/** 舞台：地板、灯球、聚光柱、频谱 */
+// 聚光柱预渲染纹理：只建一次渐变，之后每帧 drawImage，避免每帧 createLinearGradient
+let beamCache: HTMLCanvasElement | null = null;
+function beamTexture(): HTMLCanvasElement | null {
+  if (beamCache) return beamCache;
+  const bw = 184;
+  const bh = 260;
+  const c = document.createElement('canvas');
+  c.width = bw;
+  c.height = bh;
+  const g = c.getContext('2d');
+  if (g) {
+    g.beginPath();
+    g.moveTo(bw / 2 - 16, 0);
+    g.lineTo(bw / 2 + 16, 0);
+    g.lineTo(bw, bh);
+    g.lineTo(0, bh);
+    g.closePath();
+    const grad = g.createLinearGradient(0, 0, 0, bh);
+    grad.addColorStop(0, 'rgba(126,251,247,0)');
+    grad.addColorStop(1, 'rgba(126,251,247,.09)');
+    g.fillStyle = grad;
+    g.fill();
+  }
+  beamCache = c;
+  return c;
+}
+
+// 暗角预渲染：一次性径向渐变，低分辨率拉伸
+let vignetteCache: HTMLCanvasElement | null = null;
+function vignetteTexture(): HTMLCanvasElement | null {
+  if (vignetteCache) return vignetteCache;
+  const c = document.createElement('canvas');
+  c.width = 360;
+  c.height = 780;
+  const g = c.getContext('2d');
+  if (g) {
+    const rgba = 'rgba(3,5,22,';
+    const grd = g.createRadialGradient(180, 330, 100, 180, 390, 540);
+    grd.addColorStop(0, rgba + '0)');
+    grd.addColorStop(0.65, rgba + '0.10)');
+    grd.addColorStop(1, rgba + '0.42)');
+    g.fillStyle = grd;
+    g.fillRect(0, 0, 360, 780);
+  }
+  vignetteCache = c;
+  return c;
+}
+
+/** 舞台：星空、地板、灯球、聚光柱、频谱 */
 function drawStage(ctx) {
   const b = bounds;
   const now = performance.now() / 1000;
   const jc = judgeCenter();
 
-  // 聚光柱
-  for (let i = 0; i < 3; i++) {
-    const cx = b.left + (b.right - b.left) * (0.28 + i * 0.22);
-    const grad = ctx.createLinearGradient(cx, b.top, cx, jc.y + 120);
-    grad.addColorStop(0, 'rgba(126,251,247,0)');
-    grad.addColorStop(1, 'rgba(126,251,247,.09)');
-    ctx.fillStyle = grad;
+  // 星空（低亮度闪烁，营造景深）
+  for (let i = 0; i < STARS.length; i++) {
+    const s = STARS[i];
+    ctx.globalAlpha = Math.max(0.06, 0.28 + 0.3 * Math.sin(now * s.speed + s.phase));
+    ctx.fillStyle = '#cfe9ff';
     ctx.beginPath();
-    ctx.moveTo(cx - 16, b.top);
-    ctx.lineTo(cx + 16, b.top);
-    ctx.lineTo(cx + 92, jc.y + 120);
-    ctx.lineTo(cx - 92, jc.y + 120);
-    ctx.closePath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
     ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // 聚光柱（缓存纹理，按高度拉伸）
+  const beam = beamTexture();
+  if (beam) {
+    for (let i = 0; i < 3; i++) {
+      const cx = b.left + (b.right - b.left) * (0.28 + i * 0.22);
+      ctx.drawImage(beam, cx - 92, b.top, 184, Math.max(1, jc.y + 120 - b.top));
+    }
   }
 
   // 灯球
@@ -519,6 +586,24 @@ function drawStage(ctx) {
   // 地板
   ctx.fillStyle = palette.stage.floor;
   ctx.fillRect(0, jc.y + 150, W, H - jc.y - 150);
+  // 地砖透视网格（低对比，给舞台纵深）
+  const floorTop = jc.y + 150;
+  ctx.strokeStyle = 'rgba(126,251,247,.08)';
+  ctx.lineWidth = 2;
+  for (let i = -6; i <= 6; i++) {
+    ctx.beginPath();
+    ctx.moveTo(jc.x + i * 18, floorTop);
+    ctx.lineTo(jc.x + i * 150, H);
+    ctx.stroke();
+  }
+  for (let j = 0; j < 5; j++) {
+    const t = (j + 1) / 5;
+    const y = floorTop + (H - floorTop) * t * t;
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(W, y);
+    ctx.stroke();
+  }
   ctx.fillStyle = palette.stage.edge;
   ctx.fillRect(0, jc.y + 146, W, 5);
 
@@ -530,6 +615,10 @@ function drawStage(ctx) {
     ctx.fillStyle = i % 2 ? 'rgba(126,251,247,.26)' : 'rgba(255,209,102,.24)';
     ctx.fillRect(x, jc.y + 150 - hgt, (b.right - b.left) / bars - 4, hgt);
   }
+
+  // 暗角压边（在舞台层之后、角色之前）
+  const vig = vignetteTexture();
+  if (vig) ctx.drawImage(vig, 0, 0, W, H);
 }
 
 /** 节拍环：外圈收缩到判定圈，重合时点击 */
@@ -565,10 +654,12 @@ function drawBeatRing(ctx) {
     ctx.globalAlpha = 1;
   }
 
-  // 中心提示：距离下一拍还有多久（用一圈小点表示）
-  const { period } = currentBeat();
-  const remain = (1 - phase) * period;
-  text(ctx, 'sans-serif', remain.toFixed(2) + 's', jc.x, jc.y + beat.judgeRadius + 46, 30, palette.text.faint);
+  // 中心提示：距离下一拍还有多久（仅 playing 显示，ready 演示时不显示秒数）
+  if (game.state === 'play') {
+    const { period } = currentBeat();
+    const remain = (1 - phase) * period;
+    text(ctx, 'sans-serif', remain.toFixed(2) + 's', jc.x, jc.y + beat.judgeRadius + 46, 30, palette.text.faint);
+  }
 }
 
 /** 歌词：当前行逐字亮起 */
@@ -603,7 +694,9 @@ function drawSinger(ctx) {
   const h = egg.drawHeight * bounce;
   const w = h * 0.92;
   const cx = jc.x;
-  const cy = jc.y + beat.judgeRadius + 60 + h / 2;
+  // ready 待机时蛋仔轻轻呼吸起伏，让标题屏不死板
+  const bob = game.state === 'ready' ? Math.sin(game.idleTime * 2.6) * 5 : 0;
+  const cy = jc.y + beat.judgeRadius + 60 + h / 2 + bob;
 
   ctx.save();
   ctx.translate(cx, cy);
@@ -644,6 +737,15 @@ function drawCat(ctx, font) {
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate(sway);
+  // 脚下软影，让机械猫有落地的体积感
+  ctx.save();
+  ctx.translate(0, h * 0.43);
+  ctx.scale(1, 0.3);
+  ctx.fillStyle = 'rgba(2,4,16,.42)';
+  ctx.beginPath();
+  ctx.arc(0, 0, w * 0.33, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
   // 打拍子时用挥棒的帧，平时用待机帧
   const beat = Math.sin(performance.now() / 420) > 0;
   drawSprite(ctx, beat ? 'assets/cat-beat.png' : 'assets/cat-idle.png', 0, 0, w, h);
